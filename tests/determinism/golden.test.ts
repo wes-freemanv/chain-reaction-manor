@@ -34,6 +34,9 @@ test('matches golden hash in Node', async () => {
 test('creation order is independent of input order', async () => {
   const shuffled = [...DOMINO_RUN].reverse();
   shuffled.push(shuffled.shift()!);
-  assert.notDeepEqual(shuffled.map((p) => p.id), DOMINO_RUN.map((p) => p.id));
+  assert.notDeepEqual(
+    shuffled.map((p) => p.id),
+    DOMINO_RUN.map((p) => p.id),
+  );
   assert.deepEqual(await hashesFor(shuffled), await hashesFor());
 });

@@ -11,8 +11,12 @@ async function ruleIds(code: string, filePath = SIM_FILE) {
 }
 
 test('sim determinism rules fire', async () => {
-  assert.ok((await ruleIds('export const r = Math.random();\n')).includes('no-restricted-properties'));
-  assert.ok((await ruleIds('export const s = Math.sin(1);\n')).includes('no-restricted-properties'));
+  assert.ok(
+    (await ruleIds('export const r = Math.random();\n')).includes('no-restricted-properties'),
+  );
+  assert.ok(
+    (await ruleIds('export const s = Math.sin(1);\n')).includes('no-restricted-properties'),
+  );
   assert.ok((await ruleIds('export const t = Date.now();\n')).includes('no-restricted-globals'));
   assert.ok((await ruleIds('export const p = 2 ** 0.5;\n')).includes('no-restricted-syntax'));
   assert.ok(

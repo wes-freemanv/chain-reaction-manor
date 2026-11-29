@@ -1,2 +1,43 @@
+// Part specs: the serializable build state. All lengths are integer millimetres and rotations
+// are integer degrees, so a part list round-trips exactly (replay codes) and converts to
+// metres deterministically.
+
 export type PartType = 'ball' | 'box' | 'static-box';
-export interface PartSpec { id: number; type: PartType }
+
+interface PartBase {
+  /** Stable, unique ID. Bodies are created in ascending ID order. */
+  id: number;
+  /** Centre position on the board plane, mm. */
+  x: number;
+  y: number;
+  /** Rotation about +Z, integer degrees. */
+  rot: number;
+}
+
+export interface BallSpec extends PartBase {
+  type: 'ball';
+  /** Radius, mm. */
+  r: number;
+}
+
+export interface BoxSpec extends PartBase {
+  type: 'box' | 'static-box';
+  /** Half-width and half-height, mm. */
+  hw: number;
+  hh: number;
+}
+
+export type PartSpec = BallSpec | BoxSpec;
+
+/** Returns a copy sorted by ID; throws on duplicate or non-integer fields. */
+export function sortParts(parts: readonly PartSpec[]): PartSpec[] {
+  const sorted = [...parts].sort((a, b) => a.id - b.id);
+  for (let i = 0; i < sorted.length; i++) {
+    const p = sorted[i];
+    if (i > 0 && sorted[i - 1].id === p.id) throw new Error(`duplicate part id ${p.id}`);
+    const ints =
+      p.type === 'ball' ? [p.id, p.x, p.y, p.rot, p.r] : [p.id, p.x, p.y, p.rot, p.hw, p.hh];
+    if (!ints.every(Number.isInteger)) throw new Error(`part ${p.id} has non-integer fields`);
+  }
+  return sorted;
+}

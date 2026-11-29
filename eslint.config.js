@@ -9,8 +9,28 @@ import globals from 'globals';
 // (Rapier determinism guide: "transcendental functions ... are not cross-platform deterministic".)
 // Math.sqrt, abs, floor, min, max, round, imul, fround stay allowed: they are exactly specified.
 const NONDETERMINISTIC_MATH = [
-  'random', 'sin', 'cos', 'tan', 'asin', 'acos', 'atan', 'atan2', 'sinh', 'cosh', 'tanh',
-  'asinh', 'acosh', 'atanh', 'exp', 'expm1', 'log', 'log1p', 'log2', 'log10', 'pow', 'cbrt',
+  'random',
+  'sin',
+  'cos',
+  'tan',
+  'asin',
+  'acos',
+  'atan',
+  'atan2',
+  'sinh',
+  'cosh',
+  'tanh',
+  'asinh',
+  'acosh',
+  'atanh',
+  'exp',
+  'expm1',
+  'log',
+  'log1p',
+  'log2',
+  'log10',
+  'pow',
+  'cbrt',
   'hypot',
 ];
 
@@ -35,14 +55,21 @@ export default defineConfig(
           property,
           message: `Math.${property} is not deterministic across platforms. Use the seeded PRNG (src/sim/prng.ts) or the angle table (src/sim/angles.ts).`,
         })),
-        { object: 'crypto', property: 'getRandomValues', message: 'No ambient randomness in sim/.' },
+        {
+          object: 'crypto',
+          property: 'getRandomValues',
+          message: 'No ambient randomness in sim/.',
+        },
         { object: 'crypto', property: 'randomUUID', message: 'No ambient randomness in sim/.' },
       ],
       'no-restricted-globals': [
         'error',
         { name: 'Date', message: 'No wall-clock time in sim/. Use the step counter.' },
         { name: 'performance', message: 'No wall-clock time in sim/. Use the step counter.' },
-        { name: 'requestAnimationFrame', message: 'sim/ is stepped by the caller, never by the display.' },
+        {
+          name: 'requestAnimationFrame',
+          message: 'sim/ is stepped by the caller, never by the display.',
+        },
       ],
       'no-restricted-syntax': [
         'error',
@@ -55,8 +82,14 @@ export default defineConfig(
         'error',
         {
           patterns: [
-            { group: ['three', 'three/*'], message: 'sim/ must never import three (tech.md rule 1).' },
-            { group: ['**/render/**', '**/ui/**', '**/audio/**', '**/input/**'], message: 'sim/ must not depend on presentation code.' },
+            {
+              group: ['three', 'three/*'],
+              message: 'sim/ must never import three (tech.md rule 1).',
+            },
+            {
+              group: ['**/render/**', '**/ui/**', '**/audio/**', '**/input/**'],
+              message: 'sim/ must not depend on presentation code.',
+            },
           ],
         },
       ],

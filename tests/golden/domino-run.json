@@ -1,0 +1,9 @@
+{
+  "fixture": "domino-run",
+  "rapier": "0.21.0",
+  "hashes": {
+    "120": "c3d227d36640fcfcaf89d6274f0e5e2441a5cf01cc84bc52261023099da0e32f",
+    "600": "b737e1e35aeeae5c89e10467348df569fdfbe67a6e66f5a864fa0b8fd919e6e2",
+    "1200": "6c5173a64abe017a608190b7455d47a71dce7a448a82a73bb9d13a642b3fcc36"
+  }
+}
