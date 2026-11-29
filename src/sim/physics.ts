@@ -1,6 +1,6 @@
 // Rapier bootstrap. sim/ must never import three (docs/tech.md rule 1).
 import RAPIER from '@dimforge/rapier3d-deterministic-compat';
-import { GRAVITY_Y, SIM_DT } from './constants';
+import { GRAVITY_Y, SIM_DT } from './constants.ts';
 
 export type Rapier = typeof RAPIER;
 

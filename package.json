@@ -8,11 +8,24 @@
     "build": "tsc && vite build",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
-    "smoke": "node scripts/smoke-boot.mjs"
+    "smoke": "node scripts/smoke-boot.mjs",
+    "lint": "eslint .",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "test": "node --test \"tests/unit/**/*.test.ts\" \"tests/determinism/**/*.test.ts\" \"tests/lint/**/*.test.ts\"",
+    "golden:update": "node tests/determinism/update-golden.ts",
+    "test:determinism": "node scripts/determinism-browser.mjs --browser chromium && node scripts/determinism-browser.mjs --browser firefox"
   },
   "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@types/node": "^26.6.11",
     "@types/three": "0.187.0",
-    "typescript": "~7.0.2",
+    "eslint": "^10.16.0",
+    "eslint-config-prettier": "^10.1.9",
+    "globals": "^17.14.0",
+    "prettier": "^3.10.1",
+    "typescript": "~6.0.3",
+    "typescript-eslint": "^8.74.0",
     "vite": "^8.4.0"
   },
   "dependencies": {

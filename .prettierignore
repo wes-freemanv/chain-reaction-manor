@@ -1,0 +1,7 @@
+dist/
+node_modules/
+output/
+docs/
+*.md
+package-lock.json
+src/sim/angle-table.ts
