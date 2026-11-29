@@ -26,7 +26,7 @@ none
 
 ## Notes for next session
 
-- **Not a git repo yet.** Initial commit (including the `chore: bootstrap AGENTS.md and CLAUDE.md` commit) is pending the user's go-ahead.
+- Git repo initialized on `main` with two commits: the scaffold and the AGENTS.md/CLAUDE.md bootstrap. No remote yet.
 - **Low-RAM dev machine** (~2.7 GB total, ChromeOS Linux container, `/tmp` is RAM-backed tmpfs). Use `npm install --no-audit --no-fund --maxsockets=2`, since a plain install was OOM-killed once. There's no system Chrome and no `unzip`. Headless Chrome for Testing 158 lives at `~/.cache/chrome-for-testing/chrome-headless-shell-linux64/chrome-headless-shell`.
 - Rapier's determinism guide warns that `Math.sin`/`cos` etc. are not cross-platform deterministic. Captured in `docs/tech.md`; it matters for part rotations and Robustness jitter.
 - Planned first milestones (confirm during milestone planning): (1) deterministic sim core + golden-hash cross-browser test + 2.5D plane lock; (2) build/run/reset loop with mouse+keyboard+gamepad input; (3) Garage parts and materials + first levels; (4) scoring (medals, Robustness seal, replay codes); (5) `/design-game` polish + procedural audio; (6) Electron desktop wrapper.
