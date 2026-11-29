@@ -1,0 +1,98 @@
+# Backlog
+
+> Out-of-scope ideas, feature requests, and follow-ups captured during sessions but **not** worked on in the session that captured them. Read at the start of every milestone-creation conversation. Append-only: promoted items get a checkbox tick and a link to the milestone that absorbed them, not a deletion.
+>
+> If an item turns out to be wrong or no longer wanted, mark it `~~struck through~~` with a one-line reason rather than removing it. Future sessions need to see that it was considered and rejected.
+
+## How to write a backlog entry
+
+```
+- [ ] <short title> — <one-sentence description of the desired behavior or change>
+  - Source: <session date or user message that introduced it>
+  - Rough size: <S | M | L> · Rough value: <S | M | L>
+  - Notes: <optional>
+```
+
+When promoted: `[x]` + `→ milestone NN-<slug>.md`. When rejected: `~~title~~` + `Rejected: <reason>`.
+
+All entries below come from the original design brief (2026-11-29) and were deferred past the v1 Garage slice.
+
+## Gameplay & features
+
+- [ ] World 2: Archimedes' Courtyard — six simple machines (lever, pulley, wedge, screw, wheel and axle, inclined plane); signature puzzle "lift a boulder with a pebble".
+  - Source: design brief 2026-11-29 · Size: L · Value: L
+- [ ] World 3: The Clockmaker's Tower — gears, pendulums, escapements; timing goals (bell at t = 12.0 s ± 0.2); pendulum length tuning (T = 2π√(L/g)).
+  - Source: design brief · Size: L · Value: L
+- [ ] World 4: The Waterworks — fluids, siphons, buoyancy (ρVg), water wheels; slow, analog pacing.
+  - Source: design brief · Size: L · Value: M · Notes: deterministic fluid sim is a hard tech problem; needs its own ADR.
+- [ ] World 5: The Kitchen Laboratory — candles burning string, ice melting, balloons, baking-soda volcanoes as rate-based timers.
+  - Source: design brief · Size: L · Value: M
+- [ ] World 6: Edison's Attic — switches, batteries, solenoids, magnets, fans; AND/OR logic from physical parts.
+  - Source: design brief · Size: L · Value: L
+- [ ] World 7: The Menagerie — hamster wheel, bird after seed, cat after laser dot; seeded stochastic behavior; Robustness matters most here.
+  - Source: design brief · Size: L · Value: M · Notes: animal randomness must come from the seeded PRNG to keep determinism.
+- [ ] World 8: The Observatory — gravity-flip zones, low-g pockets, time-dilation fields, portals.
+  - Source: design brief · Size: L · Value: M
+- [ ] World 9: The Grand Exposition — multi-room megamachines using every part family.
+  - Source: design brief · Size: L · Value: L
+- [ ] Ending sequence — one button fires every room's player-built solution in sequence as one cinematic chain.
+  - Source: design brief · Size: L · Value: L · Notes: needs a stored best solution per room + a room-to-room handoff format.
+- [ ] Discovery "Eureka!" unlocks — part combinations (counterweighted lever flinging a ball → Trebuchet; water wheel + gear train → Mill) unlock compound parts.
+  - Source: design brief · Size: M · Value: L
+- [ ] Blueprints — save any sub-assembly as a reusable custom part.
+  - Source: design brief · Size: M · Value: L
+- [ ] Gradual tool unlocks — slow-mo/scrubber → ghost trajectories → force vectors + energy graph → placeable sensor probes.
+  - Source: design brief · Size: M · Value: M · Notes: v1 ships scrubber/slow-mo/energy ribbon unlocked from the start; gating comes later.
+- [ ] Extra materials: magnetized steel (and later families' materials).
+  - Source: design brief · Size: S · Value: M
+- [ ] Inventor's Notebook codex — sketched entries on the physics and on inventors (Archimedes, Huygens, Faraday, Rube Goldberg), filled in through play.
+  - Source: design brief · Size: M · Value: M
+- [ ] Cosmetics — workshop themes, part skins, signature end-of-machine "flourish" slot (confetti cannon, tiny flag). Earned only, never sold.
+  - Source: design brief · Size: M · Value: S
+- [ ] Level type: Fix-it — a broken machine on the board; find the one fault.
+  - Source: design brief · Size: S · Value: M · Notes: cheap to add once the level schema supports pre-placed editable parts.
+- [ ] Level type: Reverse engineering — watch a 2-second clip of the outcome; build a machine that produces it.
+  - Source: design brief · Size: M · Value: M
+- [ ] Level type: Synchronization — three goals must fire at the same moment.
+  - Source: design brief · Size: S · Value: M
+- [ ] Level type: Constraint challenges — "no part touches the floor", "one energy source", "every room", "under 40 cost".
+  - Source: design brief · Size: S · Value: M
+- [ ] Level type: Relay — start from a defined input (ball at set speed/angle); online async chains later.
+  - Source: design brief · Size: M · Value: M
+- [ ] Contraption boss levels — five-stage megamachine, each stage a puzzle, finale runs all in one shot.
+  - Source: design brief · Size: L · Value: L
+- [ ] Checkpoint flags — re-run a long chain from a mid-stage checkpoint.
+  - Source: design brief · Size: M · Value: M · Notes: builds on scrubber snapshots.
+- [ ] Sandbox mode with every unlocked part.
+  - Source: design brief · Size: M · Value: L
+
+## Online (post-v1)
+
+- [ ] Weekly community challenges with separate Elegance / Spectacle leaderboards.
+  - Source: design brief · Size: L · Value: M · Notes: needs a backend + server-side replay verification (deterministic re-sim).
+- [ ] Global Chain event — thousands of player machines linked end-to-end in one relay.
+  - Source: design brief · Size: L · Value: M
+- [ ] Online async relay chain-building.
+  - Source: design brief · Size: L · Value: M
+
+## Polish & juice
+
+- [ ] Full `/design-game` visual pass — smooth, visually satisfying presentation (user request 2026-11-29). Planned as a dedicated milestone after the core loop is playable.
+  - Source: user message 2026-11-29 · Size: M · Value: L
+- [ ] Steam integration — achievements per medal/seal, overlay via steamworks.js.
+  - Source: platform decision 2026-11-29 · Size: M · Value: M
+
+## Tech & refactors
+
+- [ ] Custom 2D XPBD solver fallback — only if Rapier deterministic build fails cross-browser golden-hash test (ADR-0001).
+  - Source: ADR-0001 · Size: L · Value: conditional
+
+## Tooling & QA
+
+- [ ] In-game level editor for authoring levels (dev-only first).
+  - Source: ADR-0001 consequences · Size: M · Value: M
+
+## Open questions
+
+- [ ] Spectacle score weights and per-level thresholds — resolve by playtesting in the scoring milestone.
+- [ ] Undo/redo binding on gamepad.
