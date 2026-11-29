@@ -1,0 +1,67 @@
+# Milestone 03: Player can build, run and reset with a gamepad
+
+## Status
+
+planned
+
+## Objective
+
+Make the gamepad a first-class device, as the gameplan requires ("snappy and precise; mouse/keyboard and gamepad both first-class; seamless hot-swap"). Everything milestone 02 lets the player do with mouse and keyboard becomes possible with a controller alone, through the same semantic actions. The cursor is magnetic, so a stick can place parts precisely, and on-screen prompts follow whichever device was used last. This comes before the part catalog and levels so that every later feature is built and tested against both devices from day one, instead of retrofitting controller support at the end.
+
+## Scope
+
+- **Gamepad polling:** `src/input/gamepad.ts` polls the Gamepad API once per frame (standard mapping), with radial deadzones and response curves. It handles connect and disconnect, including a disconnect mid-drag, which cancels the drag safely.
+- **Mapping to the existing actions (Xbox layout; PlayStation mapped equivalently):**
+  - **Left stick:** moves the cursor.
+  - **Right stick:** pans the camera.
+  - **Zoom:** D-pad up/down, or LT/RT held + right stick Y when no part is held.
+  - **Tray:** D-pad left/right cycles it.
+  - **A:** picks or places.
+  - **Rotate:** LB/RB coarse (15°), and LT/RT fine (1°) while a part is held.
+  - **Y (hold):** disables snap.
+  - **B:** deletes the held part.
+  - **Start:** run/pause. **Back/View:** reset.
+- **Soft-snap cursor:** within a small radius, the stick cursor is pulled toward nearby parts and attach points. The pull falls off with distance and never overrides intentional stick movement.
+- **Device hot-swap:** the input layer tracks the last-used device. Prompts in the tray and HUD switch glyph sets: mouse/keyboard vs gamepad, with Xbox or PlayStation labels from the pad's ID string. Text glyphs are fine for now, and icon art comes in the `/design-game` milestone.
+- **`render_game_to_text()`** adds `activeDevice` and the cursor position.
+
+## Out of scope
+
+- The X radial material menu (needs materials from the parts milestone).
+- Y-while-running slow-mo and LT/RT scrubbing (need the scrubber milestone).
+- R3 energy-ribbon toggle (needs the energy ribbon).
+- Remappable bindings and Steam Input (backlog, desktop milestone).
+- Rumble/haptics (backlog, polish).
+- Icon art for button prompts (`/design-game` milestone).
+
+## Dependencies
+
+- **Depends on:** milestone 02 (action layer, Build ⇄ Run, tray, placement).
+- **Blocks:** the parts/materials/levels milestone (its controls are specified for both devices).
+
+## Acceptance criteria
+
+- [ ] Stick values inside the deadzone produce zero cursor motion, and values outside it are rescaled to the full range — test: `tests/unit/gamepad.test.ts::radial deadzone`
+- [ ] The soft-snap pull moves the cursor toward an attach point within the snap radius, does nothing outside it, and never exceeds the stick's own displacement — test: `tests/unit/soft-snap.test.ts::magnet pull bounded`
+- [ ] LT/RT mean fine rotate while a part is held, and zoom modifier when no part is held — test: `tests/unit/gamepad.test.ts::trigger context`
+- [ ] The last-used device switches on the first meaningful input from the other device. Stick noise inside the deadzone does not switch it — test: `tests/unit/device-tracker.test.ts::hot-swap`
+- [ ] In the browser, a mocked `navigator.getGamepads()` (injected over CDP) builds the milestone 02 exit machine with the controller only, then runs and resets it, and the part list round-trips exactly — test: `tests/browser/gamepad-build.mjs`
+- [ ] A gamepad disconnect while dragging cancels the drag with no console error — test: `tests/browser/gamepad-build.mjs::disconnect mid-drag`
+- [ ] Prompts show gamepad glyphs after pad input, and mouse/keyboard glyphs after mouse movement — test: `tests/browser/gamepad-build.mjs::prompts follow device`
+- [ ] With a real controller, cursor movement and placement feel snappy and precise, and the magnetic snap helps without fighting the player — verified by user playtest
+
+## Exit condition
+
+User connects a controller and builds the ball-and-ramp machine using only the controller, presses Start to run it and Back to reset it. Then the user moves the mouse and the prompts switch to mouse/keyboard, and pressing a pad button switches them back.
+
+## Test plan
+
+- **Red first:** write the unit tests (deadzone, soft-snap, trigger context, device tracker) before implementing. The browser test uses a CDP-injected fake `navigator.getGamepads()` so it runs headless with no hardware.
+- **Regression:** run `npm test`, `npm run test:determinism`, and milestone 02's browser tests before marking done. The mouse and keyboard flow must be unchanged.
+- **Manual playtest:** a real controller in the user's browser.
+- **Note:** a USB or Bluetooth pad may not pass through to the ChromeOS Linux container. Test in ChromeOS Chrome at `http://localhost:5173`, which ChromeOS forwards from the container.
+
+## Notes
+
+- **Assumption to confirm in playtest:** the gameplan binds LT/RT to both zoom and fine rotate. This milestone resolves the conflict by context: fine rotate while a part is held, zoom modifier otherwise.
+- The input layer must never read device state inside `sim/`. Actions are resolved in `input/` and applied to the build state in Build mode only.

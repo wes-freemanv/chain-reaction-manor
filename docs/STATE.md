@@ -2,23 +2,23 @@
 
 ## Last updated
 
-2026-11-29 by Claude (scaffold-phase session)
+2026-11-29 by Claude (scaffold + milestone-planning session)
 
 ## Current phase
 
-scaffold → complete; ready for **development**
+**development**
 
 ## Current milestone
 
-None yet. Run milestone planning first (see Next step).
+[01 — Sim core runs deterministically on the 2.5D plane](milestones/01-deterministic-sim-core.md) (planned, not started). Then 02 (build/run/reset, mouse + keyboard) and 03 (gamepad).
 
 ## Last action
 
-Scaffolded the project with `create-vite@9.4.0 --template vanilla-ts`. It was generated in a scratch folder and copied in, because `--overwrite` would have deleted `docs/`. Installed three 0.187.0 and `@dimforge/rapier3d-deterministic-compat` 0.21.0, both pinned exact. Wrote a minimal boot: `src/sim/` (Rapier init, 120 Hz fixed-step world), `src/render/scene.ts` (side-on camera, warm lights, placeholder workbench) and `src/main.ts` (accumulator loop plus dev-only `render_game_to_text` / `advanceTime` hooks). Boot smoke test (`npm run smoke`) passes with 0 console errors; screenshot at `output/iterate/boot.png`. Rapier also verified to load and step in plain Node. Wrote the pinned versions and determinism notes to `docs/tech.md`. Ran agents-bootstrap: `AGENTS.md` and `CLAUDE.md` written.
+Planned milestones 01–03 with the user (Firefox auto-download chosen for cross-browser determinism). Added deferred items to the backlog: undo/redo, remapping, rumble, and Safari as an open question. Earlier this session: Scaffolded the project with `create-vite@9.4.0 --template vanilla-ts`. It was generated in a scratch folder and copied in, because `--overwrite` would have deleted `docs/`. Installed three 0.187.0 and `@dimforge/rapier3d-deterministic-compat` 0.21.0, both pinned exact. Wrote a minimal boot: `src/sim/` (Rapier init, 120 Hz fixed-step world), `src/render/scene.ts` (side-on camera, warm lights, placeholder workbench) and `src/main.ts` (accumulator loop plus dev-only `render_game_to_text` / `advanceTime` hooks). Boot smoke test (`npm run smoke`) passes with 0 console errors; screenshot at `output/iterate/boot.png`. Rapier also verified to load and step in plain Node. Wrote the pinned versions and determinism notes to `docs/tech.md`. Ran agents-bootstrap: `AGENTS.md` and `CLAUDE.md` written.
 
 ## Next step
 
-Run the milestone-planning sub-pipeline and confirm milestone 01, the deterministic sim core. Its first AC should be a failing golden-hash determinism test (`node --test`, hashing `world.takeSnapshot()` after N steps), written before the implementation. Also add ESLint + Prettier with the `sim/` determinism lint rules in that milestone.
+Start milestone 01 via the development pipeline. First step: add ESLint/Prettier and `npm test`, then write the failing tests (PRNG, angle table, plane lock, golden hash, lint rules) before any implementation. Fix the `src/sim/` imports to use `.ts` extensions so `node --test` can run them.
 
 ## Blockers
 

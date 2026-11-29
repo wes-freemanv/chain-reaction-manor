@@ -66,6 +66,11 @@ All entries below come from the original design brief (2026-11-29) and were defe
 - [ ] Sandbox mode with every unlocked part.
   - Source: design brief · Size: M · Value: L
 
+- [ ] Undo / redo in build mode — Ctrl+Z / Ctrl+Y (gameplan controls table), not bound on gamepad in v1.
+  - Source: milestone planning 2026-11-29 (deferred out of milestone 02) · Size: S · Value: M
+- [ ] Remappable bindings + Steam Input support.
+  - Source: milestone planning 2026-11-29 (deferred out of milestone 03) · Size: M · Value: M · Notes: belongs with the Electron/Steam milestone.
+
 ## Online (post-v1)
 
 - [ ] Weekly community challenges with separate Elegance / Spectacle leaderboards.
@@ -76,6 +81,9 @@ All entries below come from the original design brief (2026-11-29) and were defe
   - Source: design brief · Size: L · Value: M
 
 ## Polish & juice
+
+- [ ] Gamepad rumble / haptics scaled by impact impulse.
+  - Source: milestone planning 2026-11-29 (deferred out of milestone 03) · Size: S · Value: S
 
 - [ ] Full `/design-game` visual pass — smooth, visually satisfying presentation (user request 2026-11-29). Planned as a dedicated milestone after the core loop is playable.
   - Source: user message 2026-11-29 · Size: M · Value: L
@@ -96,3 +104,8 @@ All entries below come from the original design brief (2026-11-29) and were defe
 
 - [ ] Spectacle score weights and per-level thresholds — resolve by playtesting in the scoring milestone.
 - [ ] Undo/redo binding on gamepad.
+
+## Open questions
+
+- [ ] Safari / WebKit determinism — does the Rapier deterministic build match the golden hash in Safari? There is no Mac on the dev machine, so milestone 01 tests Node + Chromium + Firefox only.
+  - Source: milestone planning 2026-11-29 · Size: S · Value: M · Notes: needs a Mac (or WebKit via Playwright on Linux as a partial proxy). Must be resolved before itch.io launch promises cross-browser replay codes.
