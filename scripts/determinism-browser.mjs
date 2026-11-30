@@ -79,6 +79,8 @@ async function runChromium() {
       `--remote-debugging-port=${port}`,
       `--user-data-dir=${profile}`,
       '--no-first-run',
+      // Chrome refuses to start as root without this (e.g. cloud containers).
+      ...(process.getuid?.() === 0 ? ['--no-sandbox'] : []),
       'about:blank',
     ],
     { stdio: 'ignore' },

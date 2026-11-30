@@ -21,6 +21,99 @@ export const PRIMITIVE_MATERIALS = {
   'static-box': { density: 0, friction: 0.6, restitution: 0.1 },
 } as const;
 
+/**
+ * Material tuning (milestone 04). friction/restitution are per-material coefficients that
+ * Rapier multiplies together (CoefficientCombineRule.Multiply), so each is the square root of
+ * the like-on-like target (selfFriction/selfRestitution). Written as literals: `**` is banned
+ * in sim/. density is effective kg/m^3. rolling is the velocity decay rate (1/s) applied to a
+ * ball while it touches a surface of this material (Rapier has no rolling resistance).
+ * linearDamping is air drag (1/s). shellArealDensity > 0 marks a hollow ball (kg/m^2).
+ */
+export const MATERIAL_TABLE = {
+  wood: {
+    label: 'Wood',
+    density: 700,
+    friction: 0.67082,
+    restitution: 0.67082,
+    selfFriction: 0.45,
+    selfRestitution: 0.45,
+    rolling: 0.3,
+    linearDamping: 0,
+    shellArealDensity: 0,
+  },
+  steel: {
+    label: 'Steel',
+    density: 7800,
+    friction: 0.59161,
+    restitution: 0.74162,
+    selfFriction: 0.35,
+    selfRestitution: 0.55,
+    rolling: 0.08,
+    linearDamping: 0,
+    shellArealDensity: 0,
+  },
+  rubber: {
+    label: 'Rubber',
+    density: 1100,
+    friction: 1.0,
+    restitution: 0.89443,
+    selfFriction: 1.0,
+    selfRestitution: 0.8,
+    rolling: 0.6,
+    linearDamping: 0,
+    shellArealDensity: 0,
+  },
+  ice: {
+    label: 'Ice',
+    density: 917,
+    friction: 0.14142,
+    restitution: 0.44721,
+    selfFriction: 0.02,
+    selfRestitution: 0.2,
+    rolling: 0.02,
+    linearDamping: 0,
+    shellArealDensity: 0,
+  },
+  felt: {
+    label: 'Felt',
+    density: 300,
+    friction: 0.89443,
+    restitution: 0.22361,
+    selfFriction: 0.8,
+    selfRestitution: 0.05,
+    rolling: 3.0,
+    linearDamping: 0,
+    shellArealDensity: 0,
+  },
+  golf: {
+    label: 'Golf',
+    density: 1186,
+    friction: 0.67082,
+    restitution: 0.88318,
+    selfFriction: 0.45,
+    selfRestitution: 0.78,
+    rolling: 0.15,
+    linearDamping: 0.02,
+    shellArealDensity: 0,
+  },
+  celluloid: {
+    label: 'Ping-pong',
+    density: 0,
+    friction: 0.63246,
+    restitution: 0.92195,
+    selfFriction: 0.4,
+    selfRestitution: 0.85,
+    rolling: 0.3,
+    linearDamping: 1.1,
+    shellArealDensity: 0.53715, // 2.7 g at r = 20 mm
+  },
+} as const;
+/** A ball counts as touching a surface (for rolling resistance) within this gap, m. */
+export const ROLLING_CONTACT_GAP_M = 0.002;
+/** Hollow-sphere inertia factor (I = 2/3 m r^2) and pi, as literals for sim/. */
+export const SHELL_INERTIA_FACTOR = 0.6666666666666666;
+export const PI = 3.141592653589793;
+
 /** Placement grid (feel decision 2: 10 cm grid by default, Shift = free 1 mm placement). */
 export const GRID_MM = 100;
 /** Parts may touch; overlap only counts when penetration exceeds this. */

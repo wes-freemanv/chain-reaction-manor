@@ -1,16 +1,21 @@
 // Parts tray (feel decision 10): a bottom bar of icon cards with name, count badge and hotkey.
 // Cards are greyed out at 0. Picking never steals keyboard focus (Space must stay "Run").
 import { PART_KINDS, type PartKind } from '../sim/catalog.ts';
+import { MATERIALS, type MaterialId } from '../sim/materials.ts';
+import { PART_ICONS } from '../render/parts/index.ts';
+import { MATERIAL_LOOKS } from '../render/materials.ts';
 
-const ICONS: Record<PartKind, string> = {
-  ball: '<svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="11" fill="#b8bcc4" stroke="#5d6168" stroke-width="2"/><circle cx="16" cy="16" r="3" fill="#fff" opacity=".7"/></svg>',
-  plank:
-    '<svg viewBox="0 0 40 40"><rect x="4" y="17" width="32" height="6" rx="1.5" fill="#c8955a" stroke="#7a5530" stroke-width="1.5" transform="rotate(-18 20 20)"/></svg>',
-  box: '<svg viewBox="0 0 40 40"><rect x="10" y="10" width="20" height="20" rx="2" fill="#f1e4c8" stroke="#8a7a5a" stroke-width="2"/></svg>',
-};
+export interface TraySlotView {
+  kind: PartKind;
+  count: number;
+  /** Material shown on the card: the held/selected part's, else the slot default. */
+  mat: MaterialId;
+  /** More than one material allowed: Tab swaps. */
+  swappable: boolean;
+}
 
 export interface Tray {
-  update(slots: readonly { kind: PartKind; count: number }[], holdingKind: PartKind | null): void;
+  update(slots: readonly TraySlotView[], holdingKind: PartKind | null): void;
   shake(): void;
 }
 
@@ -28,7 +33,7 @@ export function createTray(
     card.className = 'tray-card';
     card.tabIndex = -1;
     card.dataset.slot = String(i);
-    card.innerHTML = `${ICONS[kind]}<span class="tray-name">${PART_KINDS[kind].label}</span><span class="tray-count"></span><kbd class="tray-key">${i + 1}</kbd>`;
+    card.innerHTML = `${PART_ICONS[kind]}<span class="tray-name">${PART_KINDS[kind].label}</span><span class="tray-mat"></span><span class="tray-count"></span><kbd class="tray-key">${i + 1}</kbd>`;
     card.addEventListener('mousedown', (e) => {
       e.preventDefault(); // keep focus on the game
       onPick(i);
@@ -49,6 +54,10 @@ export function createTray(
         card.querySelector('.tray-count')!.textContent = `×${s.count}`;
         card.classList.toggle('empty', s.count === 0);
         card.classList.toggle('active', s.kind === holdingKind);
+        card.style.setProperty('--mat', MATERIAL_LOOKS[s.mat].swatch);
+        const mat = card.querySelector<HTMLElement>('.tray-mat')!;
+        mat.textContent = s.swappable ? `${MATERIALS[s.mat].label} ⇥` : MATERIALS[s.mat].label;
+        mat.title = s.swappable ? 'Tab / right-click: swap material' : 'Fixed material';
       });
     },
     shake() {

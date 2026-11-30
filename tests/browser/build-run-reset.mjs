@@ -36,9 +36,13 @@ try {
   await page.goto(`${base}?level=garage-test`);
   let s = await page.state();
   t.eq(s.mode, 'build', 'starts in build');
-  t.eq(trayOf(s), { ball: 2, plank: 3, box: 4 }, 'initial tray');
+  t.eq(
+    trayOf(s),
+    { ball: 2, plank: 3, box: 4, domino: 6, 'golf-ball': 2, 'ping-pong-ball': 2 },
+    'initial tray (milestone 04 added domino, golf and ping-pong)',
+  );
   const traySlots = await page.evaluate('document.querySelectorAll(".tray-card").length');
-  t.eq(traySlots, 3, 'tray bar shows one card per slot');
+  t.eq(traySlots, 6, 'tray bar shows one card per slot');
 
   // Pick a ball (key 1) and place it on the ledge.
   await page.key('Digit1');
@@ -92,6 +96,30 @@ try {
   t.eq(trayOf(s).ball, 1, 'delete returns the ball to the tray');
   t.eq(s.parts.length, 2, 'two parts remain');
   await page.screenshot(`${SHOTS}/m02-after-delete.png`);
+
+  // Milestone 04 material swap: Tab cycles the held ball wood -> steel -> rubber, and the
+  // material survives Run -> Reset.
+  await page.key('Digit1');
+  t.eq((await page.state()).holding?.mat, 'wood', 'a picked ball starts wood');
+  await page.key('Tab');
+  await page.key('Tab');
+  t.eq((await page.state()).holding?.mat, 'rubber', 'Tab twice makes it rubber');
+  t.ok(
+    await page.evaluate(
+      'document.querySelector(".tray-card.active .tray-mat").textContent.startsWith("Rubber")',
+    ),
+    'tray card shows the material',
+  );
+  await clickBoard(1000, 1600);
+  s = await page.state();
+  const rubber = s.parts.find((p) => p.mat === 'rubber');
+  t.ok(rubber, 'rubber ball placed');
+  const beforeRun = s.parts;
+  await page.key('Space');
+  await page.advance(2000);
+  await page.screenshot(`${SHOTS}/m04-rubber-bounce.png`);
+  await page.key('KeyR');
+  t.eq((await page.state()).parts, beforeRun, 'materials survive Run -> Reset');
 } catch (e) {
   t.failures.push(String(e.stack ?? e));
 } finally {

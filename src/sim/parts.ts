@@ -2,6 +2,8 @@
 // are integer degrees, so a part list round-trips exactly (replay codes) and converts to
 // metres deterministically.
 
+import { isMaterialId, type MaterialId } from './materials.ts';
+
 export type PartType = 'ball' | 'box' | 'static-box';
 
 interface PartBase {
@@ -12,6 +14,8 @@ interface PartBase {
   y: number;
   /** Rotation about +Z, integer degrees. */
   rot: number;
+  /** Material (milestone 04). Absent = milestone 01 primitive tuning (golden fixture). */
+  mat?: MaterialId;
 }
 
 export interface BallSpec extends PartBase {
@@ -38,6 +42,8 @@ export function sortParts(parts: readonly PartSpec[]): PartSpec[] {
     const ints =
       p.type === 'ball' ? [p.id, p.x, p.y, p.rot, p.r] : [p.id, p.x, p.y, p.rot, p.hw, p.hh];
     if (!ints.every(Number.isInteger)) throw new Error(`part ${p.id} has non-integer fields`);
+    if (p.mat !== undefined && !isMaterialId(p.mat))
+      throw new Error(`part ${p.id} has unknown material ${String(p.mat)}`);
   }
   return sorted;
 }

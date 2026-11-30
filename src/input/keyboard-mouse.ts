@@ -42,7 +42,7 @@ export function attachKeyboardMouse(deps: KeyboardMouseDeps): KeyboardMouse {
       e.preventDefault();
       middleDrag = { x: e.clientX, y: e.clientY };
     } else if (e.button === 2) {
-      emit({ type: 'cancel' });
+      emit({ type: 'swapMaterial', dir: 1 }); // gameplan: right-click = material
     }
   };
   const onMouseUp = (e: MouseEvent) => {
@@ -90,6 +90,10 @@ export function attachKeyboardMouse(deps: KeyboardMouseDeps): KeyboardMouse {
       case 'Backspace':
         e.preventDefault();
         emit({ type: 'delete' });
+        break;
+      case 'Tab':
+        e.preventDefault(); // keep focus on the game
+        emit({ type: 'swapMaterial', dir: e.shiftKey ? -1 : 1 });
         break;
       case 'Escape':
         emit({ type: 'cancel' });

@@ -4,7 +4,7 @@ import type { GameEvents } from '../core/events.ts';
 
 const HINTS = {
   build:
-    '1–9 pick · click place · drag move · Q/E rotate · Ctrl+wheel fine · Shift free · Del delete · Space run',
+    '1–9 pick · click place · drag move · Q/E rotate · Tab material · Ctrl+wheel fine · Shift free · Del delete · Space run',
   run: 'Space pause · R reset · wheel / WASD / middle-drag camera',
 } as const;
 

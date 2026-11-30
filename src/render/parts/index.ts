@@ -1,0 +1,17 @@
+// Render-side part definitions: one file per part kind (tech.md file-per-part rule).
+import type { PartKind } from '../../sim/catalog.ts';
+import { BALL_ICON } from './ball.ts';
+import { PLANK_ICON } from './plank.ts';
+import { BLOCK_ICON } from './block.ts';
+import { DOMINO_ICON } from './domino.ts';
+import { GOLF_BALL_ICON } from './golf-ball.ts';
+import { PING_PONG_BALL_ICON } from './ping-pong-ball.ts';
+
+export const PART_ICONS: Readonly<Record<PartKind, string>> = {
+  ball: BALL_ICON,
+  plank: PLANK_ICON,
+  box: BLOCK_ICON,
+  domino: DOMINO_ICON,
+  'golf-ball': GOLF_BALL_ICON,
+  'ping-pong-ball': PING_PONG_BALL_ICON,
+};

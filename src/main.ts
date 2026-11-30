@@ -147,7 +147,21 @@ async function boot() {
       view.renderRun(drawParts(), prev, curr, alpha, dt);
       view.canvas.style.cursor = 'default';
     }
-    tray.update(b.traySlots(), b.holding?.mode === 'new' ? b.holding.kind : null);
+    const held = b.holding?.mode === 'new' ? b.holding : null;
+    const selected = b.parts.find((p) => p.spec.id === b.selection);
+    tray.update(
+      b.traySlots().map((slot) => {
+        const allowed = b.allowedMaterials(slot.kind);
+        const mat =
+          held?.kind === slot.kind
+            ? held.mat
+            : selected?.kind === slot.kind && selected.spec.mat
+              ? selected.spec.mat
+              : allowed[0];
+        return { ...slot, mat, swappable: allowed.length > 1 };
+      }),
+      held?.kind ?? null,
+    );
     fixtureHud?.update(game.sim?.stepCount ?? 0, hashes);
   };
 
@@ -186,9 +200,16 @@ async function boot() {
           x: p.spec.x,
           y: p.spec.y,
           rot: p.spec.rot,
+          mat: p.spec.mat,
         })),
         holding: b.holding
-          ? { mode: b.holding.mode, kind: b.holding.kind, ...ghost, valid: b.ghostValid() }
+          ? {
+              mode: b.holding.mode,
+              kind: b.holding.kind,
+              ...ghost,
+              mat: ghost?.mat,
+              valid: b.ghostValid(),
+            }
           : null,
         selection: b.selection,
         hover: b.hover,

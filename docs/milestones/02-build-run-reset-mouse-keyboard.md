@@ -2,7 +2,7 @@
 
 ## Status
 
-in-progress
+done (2026-11-30)
 
 ## Objective
 
@@ -56,8 +56,8 @@ Deliver the first playable slice of the core loop, **Build → Run → Reset →
 - [x] Run starts with an arming phase (`RUN_ARMING_TICKS` fixed ticks, no physics steps) while the camera eases to fit the machine, then plays. Space during arming skips it — test: `tests/unit/game-mode.test.ts::mode transitions and edit lock`
 - [x] After a successful place the hand is empty. An invalid place is refused, emits `placementRefused` and keeps the part in hand. A drag released on an invalid spot springs back to its original position — test: `tests/unit/build-state.test.ts`
 - [x] The follow camera's target is the speed-weighted centre of moving bodies, holds when nothing moves, and is clamped to board bounds — test: `tests/unit/camera-follow.test.ts`
-- [ ] Placing, rotating and resetting feel snappy and precise with mouse and keyboard, and the valid/invalid tint is readable — verified by user playtest
-- [ ] The camera visibly fits the machine on Run, follows the action during the run, and eases back to the build view on Reset. The refusal shake and the ~80 ms rotation turn read clearly — verified by user playtest
+- [x] Placing, rotating and resetting feel snappy and precise with mouse and keyboard, and the valid/invalid tint is readable — verified by user playtest 2026-11-30 ("ghost is easy to see")
+- [x] The camera visibly fits the machine on Run, follows the action during the run, and eases back to the build view on Reset. The refusal shake and the ~80 ms rotation turn read clearly — verified by user playtest 2026-11-30 ("camera follow feels about right")
 
 ## Exit condition
 

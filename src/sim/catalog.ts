@@ -1,23 +1,28 @@
-// Part kinds the player can place, and the spec each one produces. Milestone 02 primitives;
-// the real Garage catalog (ramps, dominoes, funnels, …) replaces this in a later milestone.
+// Part kinds the player can place, and the spec each one produces (file-per-part:
+// src/sim/parts/<kind>.ts, plus a render definition in src/render/parts/<kind>.ts).
 import type { PartSpec } from './parts.ts';
+import type { MaterialId } from './materials.ts';
+import { BALL } from './parts/ball.ts';
+import { PLANK } from './parts/plank.ts';
+import { BLOCK } from './parts/block.ts';
+import { DOMINO } from './parts/domino.ts';
+import { GOLF_BALL } from './parts/golf-ball.ts';
+import { PING_PONG_BALL } from './parts/ping-pong-ball.ts';
 
-export type PartKind = 'ball' | 'plank' | 'box';
+export type PartKind = 'ball' | 'plank' | 'box' | 'domino' | 'golf-ball' | 'ping-pong-ball';
 
 export interface PartKindDef {
   label: string;
-  make(id: number, x: number, y: number, rot: number): PartSpec;
+  /** Materials this kind can be made of; the first is the default. One entry = fixed. */
+  materials: readonly MaterialId[];
+  make(id: number, x: number, y: number, rot: number, mat: MaterialId): PartSpec;
 }
 
 export const PART_KINDS: Readonly<Record<PartKind, PartKindDef>> = {
-  ball: { label: 'Ball', make: (id, x, y, rot) => ({ id, type: 'ball', x, y, rot, r: 60 }) },
-  // Planks are fixed in place so they can serve as ramps.
-  plank: {
-    label: 'Plank',
-    make: (id, x, y, rot) => ({ id, type: 'static-box', x, y, rot, hw: 400, hh: 15 }),
-  },
-  box: {
-    label: 'Block',
-    make: (id, x, y, rot) => ({ id, type: 'box', x, y, rot, hw: 50, hh: 50 }),
-  },
+  ball: BALL,
+  plank: PLANK,
+  box: BLOCK,
+  domino: DOMINO,
+  'golf-ball': GOLF_BALL,
+  'ping-pong-ball': PING_PONG_BALL,
 };

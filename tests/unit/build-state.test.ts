@@ -57,3 +57,63 @@ test('rotating a selected part that would overlap is refused', async () => {
   assert.equal(game.dispatch({ type: 'rotateCoarse', dir: 1 }), false, 'would dig into floor');
   assert.equal(game.build.parts[0].spec.rot, 0);
 });
+
+test('material swap', async () => {
+  const { game, events } = await makeGame();
+  const b = game.build;
+  // Held ball: wood -> steel -> rubber -> wood, and back with dir -1.
+  game.dispatch({ type: 'pick', slot: 0 });
+  const heldMat = () => (b.holding?.mode === 'new' ? b.holding.mat : null);
+  assert.equal(heldMat(), 'wood', 'balls start wood');
+  const seq = [1, 1, 1, -1].map((dir) => {
+    assert.equal(game.dispatch({ type: 'swapMaterial', dir: dir as 1 | -1 }), true);
+    return heldMat();
+  });
+  assert.deepEqual(seq, ['steel', 'rubber', 'wood', 'rubber']);
+  assert.equal(b.ghost()?.mat, 'rubber', 'ghost carries the material');
+
+  // Placed parts keep it, and a selected part can be swapped.
+  game.dispatch({ type: 'cursorMove', x: SPOTS.clear.x, y: SPOTS.clear.y });
+  game.dispatch({ type: 'place' });
+  assert.equal(b.parts[0].spec.mat, 'rubber');
+  game.dispatch({ type: 'swapMaterial', dir: 1 });
+  assert.equal(b.parts[0].spec.mat, 'wood');
+
+  // Fixed-material kinds refuse with fixedMaterial.
+  const golfSlot = game.level.tray.findIndex((s) => s.kind === 'golf-ball');
+  assert.ok(golfSlot >= 0, 'garage-test tray has golf balls');
+  game.dispatch({ type: 'pick', slot: golfSlot });
+  assert.equal(game.dispatch({ type: 'swapMaterial', dir: 1 }), false);
+  assert.deepEqual(events.at(-1), {
+    name: 'placementRefused',
+    payload: { reason: 'fixedMaterial' },
+  });
+  game.dispatch({ type: 'cancel' });
+
+  // Survives Run -> Reset; locked during Run.
+  game.dispatch({ type: 'cursorMove', x: SPOTS.clear.x, y: SPOTS.clear.y });
+  game.dispatch({ type: 'place' }); // select the ball again
+  game.dispatch({ type: 'release' });
+  const before = structuredClone(b.parts);
+  game.dispatch({ type: 'runPause' });
+  assert.equal(game.dispatch({ type: 'swapMaterial', dir: 1 }), false, 'locked in run');
+  for (let i = 0; i < 120; i++) game.tick();
+  game.dispatch({ type: 'reset' });
+  assert.deepEqual(b.parts, before);
+});
+
+test('tray-slot material allowlist', async () => {
+  const { GARAGE_TEST } = await import('../../src/levels/garage-test.ts');
+  const level = {
+    ...GARAGE_TEST,
+    tray: [{ kind: 'plank' as const, count: 1, materials: ['ice', 'felt'] as const }],
+  };
+  const { game } = await makeGame(level);
+  game.dispatch({ type: 'pick', slot: 0 });
+  const mat = () => (game.build.holding?.mode === 'new' ? game.build.holding.mat : null);
+  assert.equal(mat(), 'ice', 'starts at the first allowed material');
+  game.dispatch({ type: 'swapMaterial', dir: 1 });
+  assert.equal(mat(), 'felt');
+  game.dispatch({ type: 'swapMaterial', dir: 1 });
+  assert.equal(mat(), 'ice');
+});
