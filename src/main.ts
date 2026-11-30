@@ -15,12 +15,14 @@ import { createSceneView, type DrawPart } from './render/scene.ts';
 import { attachKeyboardMouse } from './input/keyboard-mouse.ts';
 import { createTray } from './ui/tray.ts';
 import { createHud } from './ui/hud.ts';
+import { createSfx, type SfxLogEntry } from './audio/sfx.ts';
 
 declare global {
   interface Window {
     render_game_to_text?: () => string;
     advanceTime?: (ms: number) => void;
     boardToScreen?: (xMm: number, yMm: number) => { x: number; y: number };
+    sfx_log?: () => readonly SfxLogEntry[];
   }
 }
 
@@ -113,7 +115,11 @@ async function boot() {
     view.clearGoals();
     view.camera.endRun();
   });
-  bus.on('goalHit', ({ id }) => view.lightGoal(id));
+  const sfx = createSfx();
+  bus.on('goalHit', ({ id, kind, speed }) => {
+    view.lightGoal(id);
+    if (kind === 'bell') sfx.bell(speed);
+  });
   bus.on('placementRefused', ({ reason }) => {
     if (reason === 'trayEmpty') tray.shake();
     else view.shake();
@@ -197,6 +203,7 @@ async function boot() {
   requestAnimationFrame(frame);
 
   if (import.meta.env.DEV) {
+    window.sfx_log = () => sfx.log;
     const round = (v: number) => Math.round(v * 10000) / 10000;
     window.render_game_to_text = () => {
       const b = game.build;

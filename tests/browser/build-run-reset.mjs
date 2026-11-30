@@ -165,6 +165,13 @@ try {
   s = await page.state();
   t.eq(s.goals[0].fired, true, 'the bell fired');
   t.eq(s.works, true, 'works after every goal fired');
+  const sfx = await page.evaluate('JSON.stringify(window.sfx_log?.() ?? null)');
+  const dings = (JSON.parse(sfx) ?? []).filter((e) => e.name === 'bell');
+  t.eq(dings.length, 1, 'the bell dinged once');
+  t.ok(
+    dings[0]?.gain > 0 && dings[0]?.gain <= 1,
+    `ding volume follows the strike (${dings[0]?.gain})`,
+  );
   t.ok(
     await page.evaluate('document.querySelector(".hud-works")?.hidden === false'),
     'WORKS! banner shown',

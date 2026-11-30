@@ -95,6 +95,9 @@ All entries below come from the original design brief (2026-11-29) and were defe
 
 ## Polish & juice
 
+- [ ] Audio milestone — the rest of the gameplan's physics-driven sound: impacts (needs sim `contact` events), rolling loops, the cup's goal-hit flourish, medal fanfare, music. The bell ding already exists (`src/audio/`, milestone 05). Captured 2026-11-30.
+- [ ] Bell rings on every strike — the ding plays once per run because `goalHit` fires once; later hits on the bell are silent. Captured 2026-11-30 while adding the ding.
+
 - [ ] Renderer warm-up before the first Run — pre-compile shaders (`renderer.compile`) and let a few frames settle so the first run never hitches. User saw a brief hitch during initial page load in the milestone 01 playtest.
   - Source: milestone 01 playtest 2026-11-29 · Size: S · Value: S
 

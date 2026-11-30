@@ -10,13 +10,15 @@
 
 ## Current milestone
 
-- [05 — Fun parts and goals](milestones/05-fun-parts-and-goals.md): **in-progress**, 12/13 AC. Open: the user playtest (parts fun to combine, goal feedback reads clearly). Playtest 1 found sliding wood and coarse positioning; both are fixed (friction plane-lock bug, 10 mm grid plus surface snap).
+- [05 — Fun parts and goals](milestones/05-fun-parts-and-goals.md): **done** (playtest passed 2026-11-30: the machine reaches WORKS!). Branch `m05-fun-parts-goals`, PR 4, not merged yet.
 - [04](milestones/04-materials-and-ball-family.md): **done** (playtest passed 2026-11-30; ping-pong hit tuned to quadratic drag).
 - [01](milestones/01-deterministic-sim-core.md): still **in-progress**, 9/10. Open: the manual Firefox check (`tests/browser/determinism.html` self-reports ✓/✗).
 - [02](milestones/02-build-run-reset-mouse-keyboard.md): **done**.
 - Planned next, in order: [06 dev level builder](milestones/06-dev-level-builder.md) → 07 Freestyle (to be written once 06 ships) → [03 gamepad](milestones/03-gamepad-first-class.md).
 
 ## Last action
+
+- **Bell ding (user request):** `goalHit` now carries the strike speed, and `src/audio/` plays a procedural brass-bell ding, louder, longer and brighter for harder hits (`BELL_LOUD_MPS` = 3 m/s is full volume). Dev hook `window.sfx_log()`. Milestone 05 closed after the user's playtest. The `add-audio` skill could not be installed in this container (blocked); the ding follows the gameplan's audio direction instead.
 
 - **Playtest 2 fix:** a golf ball didn't tip a domino (280 g domino, 46 g ball hitting 21 mm up; it needed ~2 m/s). Parts can now carry an integer `density` override; dominoes use `DOMINO_DENSITY` = 160 (balsa), so a golf ball at 1 m/s tips one. Golden hash unchanged. Hosted playtest page republished. This session could not push to GitHub: the commit was handed to the user as a patch.
 
@@ -49,6 +51,8 @@ Earlier this session:
   - The `material-lab` level.
 
 ## Next step
+
+0. User: listen to the ding on the hosted page; tune `BELL_*` in `src/audio/bell.ts` if needed. Merge PR 4 (milestone 05) to `main`.
 
 1. **User playtest** of milestone 05 (hosted build or `npm run dev`, `?level=garage-test`): build ball → chute → bumper → bell and see WORKS!. Tuning lives in `src/sim/constants.ts` (`BUMPER_KICK_MPS`, `BELL_STRIKE_SPEED_MPS`, `CUP_*`).
 2. User: the Firefox check for milestone 01.

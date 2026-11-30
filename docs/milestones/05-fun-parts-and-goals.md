@@ -2,7 +2,7 @@
 
 ## Status
 
-in-progress
+done (2026-11-30)
 
 ## Objective
 
@@ -40,7 +40,7 @@ Without goals there are no real levels for the level builder (06) to author. The
 
 - Elegance/Spectacle medals, the Robustness seal, chain-link scoring (scoring milestone).
 - Goal-hit juice: slow-mo flourish, medal animation (`/design-game`).
-- Bell sound (audio milestone).
+- Bell sound (audio milestone). Amended 2026-11-30: the user asked for the bell's ding now; it was added as a small AC. Every other sound stays in the audio milestone.
 - Button and plant-pot goals (later Garage levels).
 - Dynamic (movable) springs. The bumper is a fixed pad.
 
@@ -63,7 +63,8 @@ Without goals there are no real levels for the level builder (06) to author. The
 - [x] (Playtest 2026-11-30) Finer, smoother positioning. The grid is 10 mm (Shift = 1 mm). Loose parts (balls, blocks, dominoes) held up to 150 mm above a surface settle onto it, and parts dipped into a surface lift onto it, so they start at rest. Fixed parts never snap — test: `tests/unit/placement.test.ts::grid snap and bypass`, `tests/unit/build-state.test.ts::surface snap: loose parts settle onto the surface below`
 - [x] (Playtest 2026-11-30) In the browser, a domino clicked just above the floor settles onto it and is still standing after 1.5 s of Run — test: `tests/browser/build-run-reset.mjs::domino stays standing`
 - [x] (Playtest 2026-11-30, 2) A golf ball didn't tip a domino. Dominoes are now balsa-light (`DOMINO_DENSITY` 160 kg/m³, 64 g instead of 280 g), so a golf ball rolling at 1 m/s tips one. Untouched dominoes still stand and a row still chains — test: `tests/determinism/dominoes.test.ts`
-- [ ] The new parts are fun to combine, and the goal feedback reads clearly — verified by user playtest
+- [x] (User request 2026-11-30) The bell dings when struck, louder, longer and brighter the harder it is hit. `goalHit` carries the strike speed, and the ding is procedural Web Audio (`src/audio/bell.ts`, `src/audio/sfx.ts`) — test: `tests/determinism/goals.test.ts::bell reports how hard it was struck`, `tests/unit/bell-sound.test.ts`, `tests/browser/build-run-reset.mjs::goals` (the bell dinged once, audibly)
+- [x] The new parts are fun to combine, and the goal feedback reads clearly — verified by user playtest (2026-11-30: the machine reaches WORKS!)
 
 ## Exit condition
 

@@ -50,10 +50,10 @@ test('works', async () => {
   for (let i = 0; i < 4000 && !hit.game.ended; i++) hit.game.tick();
   const goalHits = hit.events.filter((e) => e.name === 'goalHit').map((e) => e.payload);
   assert.equal(goalHits.length, 1);
-  assert.deepEqual(
-    { ...(goalHits[0] as object), step: 0 },
-    { id: 2, kind: 'bell', step: 0, all: true },
-  );
+  const { speed, ...rest } = goalHits[0] as { speed: number };
+  assert.deepEqual({ ...rest, step: 0 }, { id: 2, kind: 'bell', step: 0, all: true });
+  // Dropped from about 0.6 m above the bell's top: it arrives at roughly 3.4 m/s.
+  assert.ok(speed > 2.5 && speed < 4, `strike speed for the ding (${speed})`);
   assert.equal((hit.game.ended as { works: boolean }).works, true);
 
   // Dropped far away: no goalHit, works = false.

@@ -27,7 +27,7 @@ const woodBall = (id: number, x: number, y: number): PartSpec => ({
 });
 
 function collectHits(sim: Sim, steps: number) {
-  const hits: { id: number; kind: string; step: number }[] = [];
+  const hits: { id: number; kind: string; step: number; speed: number }[] = [];
   for (let i = 0; i < steps; i++) {
     sim.step();
     hits.push(...sim.takeGoalHits());
@@ -53,6 +53,25 @@ test('bell', () => {
   const resting = createSim(R, [floor, bell, woodBall(3, -100, 40)]);
   assert.deepEqual(collectHits(resting, 360), []);
   resting.dispose();
+});
+
+test('bell reports how hard it was struck', () => {
+  // The ding's volume follows the strike (user request 2026-11-30): a harder hit reports a
+  // higher arrival speed. Rolling resistance slows the ball a little before it arrives.
+  const bell: PartSpec = { id: 2, type: 'bell', x: 0, y: 90, rot: 0 };
+  const strike = (v: number) => {
+    const sim = createSim(R, [floor, bell, woodBall(3, -300, 40)]);
+    sim.setLinvel(3, v, 0);
+    const hits = collectHits(sim, 360);
+    sim.dispose();
+    assert.equal(hits.length, 1, `rings once at ${v} m/s`);
+    return hits[0].speed;
+  };
+  const soft = strike(0.8);
+  const hard = strike(2.5);
+  assert.ok(soft > 0.35 && soft <= 0.8, `soft strike speed ${soft}`);
+  assert.ok(hard > 1.5 && hard <= 2.5, `hard strike speed ${hard}`);
+  assert.ok(hard > soft * 2, 'a harder hit reports a higher speed');
 });
 
 test('cup', () => {

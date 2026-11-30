@@ -10,8 +10,9 @@ export type GameEvents = {
   runStarted: Record<string, never>;
   /** works: the level has goals and every one fired this run. */
   runEnded: { step: number; reason: 'settled' | 'timeCap'; works: boolean };
-  /** A goal fired (once per run). all: this hit completes every goal (Works). */
-  goalHit: { id: number; kind: 'bell' | 'cup'; step: number; all: boolean };
+  /** A goal fired (once per run). all: this hit completes every goal (Works). speed: the
+   * bell's strike speed, m/s (0 for a cup). */
+  goalHit: { id: number; kind: 'bell' | 'cup'; step: number; speed: number; all: boolean };
   buildChanged: Record<string, never>;
   placementRefused: { reason: RefusalReason };
 };

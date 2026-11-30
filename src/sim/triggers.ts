@@ -18,6 +18,8 @@ export interface GoalHit {
   id: number;
   kind: GoalType;
   step: number;
+  /** Bell: the striking body's arrival speed, m/s (the ding's volume follows it). Cup: 0. */
+  speed: number;
 }
 
 export interface Triggers {
@@ -71,10 +73,10 @@ export function createTriggers(built: BuiltWorld): Triggers {
   const cupRest = new Map<number, number>();
   let pending: GoalHit[] = [];
 
-  const fire = (part: BuiltBody, step: number) => {
+  const fire = (part: BuiltBody, step: number, speed: number) => {
     if (fired.has(part.spec.id)) return;
     fired.add(part.spec.id);
-    pending.push({ id: part.spec.id, kind: part.spec.type as GoalType, step });
+    pending.push({ id: part.spec.id, kind: part.spec.type as GoalType, step, speed });
   };
 
   return {
@@ -107,7 +109,7 @@ export function createTriggers(built: BuiltWorld): Triggers {
               true,
             );
           } else if ((preSpeed.get(d.spec.id) ?? 0) >= BELL_STRIKE_SPEED_MPS) {
-            fire(part, step);
+            fire(part, step, preSpeed.get(d.spec.id) ?? 0);
           }
         }
       }
@@ -133,7 +135,7 @@ export function createTriggers(built: BuiltWorld): Triggers {
         }
         const n = resting ? (cupRest.get(cup.spec.id) ?? 0) + 1 : 0;
         cupRest.set(cup.spec.id, n);
-        if (n >= CUP_REST_STEPS) fire(cup, step);
+        if (n >= CUP_REST_STEPS) fire(cup, step, 0);
       }
     },
     take() {
