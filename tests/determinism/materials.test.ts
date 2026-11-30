@@ -1,0 +1,144 @@
+// Milestone 04: materials decide how parts slide, bounce and roll. Headless Rapier runs.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { initRapier } from '../../src/sim/physics.ts';
+import { createSim, type Sim } from '../../src/sim/sim.ts';
+import type { PartSpec } from '../../src/sim/parts.ts';
+import type { MaterialId } from '../../src/sim/materials.ts';
+import { sha256Hex } from '../../src/sim/hash.ts';
+
+const R = await initRapier();
+
+const floor = (mat: MaterialId): PartSpec => ({
+  id: 1, type: 'static-box', x: 0, y: -50, rot: 0, hw: 20000, hh: 50, mat,
+});
+const ball = (id: number, mat: MaterialId, x: number, y: number, r = 40): PartSpec => ({
+  id, type: 'ball', x, y, rot: 0, r, mat,
+});
+
+function stepN(sim: Sim, n: number) {
+  for (let i = 0; i < n; i++) sim.step();
+}
+const bodyOf = (sim: Sim, id: number) => sim.readBodies().find((b) => b.id === id)!;
+
+test('friction decides sliding', () => {
+  const slid = (plankMat: MaterialId) => {
+    // A 15° plank (rot 15 = counter-clockwise; it rises to the right), a wood block resting on it.
+    const parts: PartSpec[] = [
+      { id: 1, type: 'static-box', x: 0, y: 0, rot: 15, hw: 1500, hh: 20, mat: plankMat },
+      // Local frame: block centre 70 mm above the plank centre line (20 + 50), rotated with it.
+      // cos15 ≈ 0.9659, sin15 ≈ 0.2588 → offset (-18, 68).
+      { id: 2, type: 'box', x: -18, y: 68, rot: 15, hw: 50, hh: 50, mat: 'wood' },
+    ];
+    const sim = createSim(R, parts);
+    const start = bodyOf(sim, 2);
+    stepN(sim, 240);
+    const end = bodyOf(sim, 2);
+    sim.dispose();
+    return Math.hypot(end.x - start.x, end.y - start.y);
+  };
+  assert.ok(slid('ice') > 0.3, `slides on ice (${slid('ice')} m)`);
+  assert.ok(slid('felt') < 0.01, `holds on felt (${slid('felt')} m)`);
+  assert.ok(slid('rubber') < 0.01, `holds on rubber (${slid('rubber')} m)`);
+});
+
+/** Peak height (m) of the first rebound of a ball dropped from 1 m onto a static plank. */
+function rebound(ballMat: MaterialId, plankMat: MaterialId, r = 40): number {
+  const parts: PartSpec[] = [
+    { id: 1, type: 'static-box', x: 0, y: -20, rot: 0, hw: 500, hh: 20, mat: plankMat },
+    ball(2, ballMat, 0, 1000 + r, r),
+  ];
+  const sim = createSim(R, parts);
+  let hitGround = false;
+  let peak = 0;
+  for (let i = 0; i < 600; i++) {
+    sim.step();
+    const b = bodyOf(sim, 2);
+    if (!hitGround && b.vy > 0) hitGround = true;
+    if (hitGround) {
+      peak = Math.max(peak, b.y - r / 1000);
+      if (b.vy < 0) break;
+    }
+  }
+  sim.dispose();
+  return peak;
+}
+
+test('bounce by material', () => {
+  const wood = rebound('wood', 'steel');
+  const rubber = rebound('rubber', 'steel');
+  const golf = rebound('golf', 'steel', 21);
+  assert.ok(rubber > wood * 1.3, `rubber ${rubber} > wood ${wood}`);
+  assert.ok(golf > wood * 1.3, `golf ${golf} > wood ${wood}`);
+  const onFelt = rebound('rubber', 'felt');
+  assert.ok(onFelt < rubber * 0.5, `rubber on felt ${onFelt} < on steel ${rubber}`);
+});
+
+test('rolling resistance', () => {
+  const travel = (floorMat: MaterialId) => {
+    const sim = createSim(R, [floor(floorMat), ball(2, 'wood', 0, 40)]);
+    sim.setLinvel(2, 2, 0);
+    stepN(sim, 4 * 120);
+    const x = bodyOf(sim, 2).x;
+    sim.dispose();
+    return x;
+  };
+  const felt = travel('felt');
+  const wood = travel('wood');
+  const ice = travel('ice');
+  assert.ok(wood > felt * 2, `wood ${wood} m vs felt ${felt} m`);
+  assert.ok(ice > wood, `ice ${ice} m vs wood ${wood} m`);
+});
+
+test('ping-pong is light and draggy', () => {
+  const landStep = (mat: MaterialId, r: number) => {
+    const sim = createSim(R, [floor('wood'), ball(2, mat, 0, 2000 + r, r)]);
+    let n = 0;
+    while (bodyOf(sim, 2).y - r / 1000 > 0.005 && n < 1200) {
+      sim.step();
+      n++;
+    }
+    sim.dispose();
+    return n;
+  };
+  const golf = landStep('golf', 21);
+  const pp = landStep('celluloid', 20);
+  assert.ok(pp > golf + 6, `ping-pong lands at step ${pp}, golf at ${golf}`);
+
+  // A rolling steel ball shoves a resting ping-pong ball far; the reverse barely moves steel.
+  const shove = (moverMat: MaterialId, moverR: number, targetMat: MaterialId, targetR: number) => {
+    const sim = createSim(R, [
+      floor('wood'),
+      ball(2, moverMat, 0, moverR, moverR),
+      ball(3, targetMat, 300, targetR, targetR),
+    ]);
+    sim.setLinvel(2, 2, 0);
+    stepN(sim, 120);
+    const moved = bodyOf(sim, 3).x - 0.3;
+    sim.dispose();
+    return moved;
+  };
+  const ppMoved = shove('steel', 40, 'celluloid', 20);
+  const steelMoved = shove('celluloid', 20, 'steel', 40);
+  assert.ok(ppMoved > 0.5, `ping-pong shoved ${ppMoved} m`);
+  assert.ok(ppMoved > steelMoved * 5, `ping-pong ${ppMoved} m vs steel ${steelMoved} m`);
+});
+
+test('material runs are deterministic', async () => {
+  const parts: PartSpec[] = [
+    floor('felt'),
+    { id: 2, type: 'static-box', x: -600, y: 500, rot: 340, hw: 600, hh: 20, mat: 'ice' },
+    ball(10, 'rubber', -1000, 900),
+    ball(11, 'golf', -900, 1000, 21),
+    ball(12, 'celluloid', -800, 1100, 20),
+    { id: 20, type: 'box', x: 300, y: 100, rot: 0, hw: 10, hh: 100, mat: 'wood' },
+  ];
+  const hashAt600 = async () => {
+    const sim = createSim(R, parts, { checkpoints: [600] });
+    stepN(sim, 600);
+    const h = await sha256Hex(sim.snapshots.get(600)!);
+    sim.dispose();
+    return h;
+  };
+  assert.equal(await hashAt600(), await hashAt600());
+});
