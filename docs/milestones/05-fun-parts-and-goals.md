@@ -51,14 +51,14 @@ Without goals there are no real levels for the level builder (06) to author. The
 
 ## Acceptance criteria
 
-- [ ] Compound shapes: a ball sitting inside a funnel's V or a chute's curve does not overlap it, but a ball on a wall does. Ball and box parts still build exactly as before (golden hash unchanged) — test: `tests/unit/placement.test.ts::compound shapes`, `tests/determinism/golden.test.ts`
-- [ ] A ball dropped 0.5 m onto a flat bumper rebounds higher than 0.5 m and lower than 2.5 m — test: `tests/determinism/fun-parts.test.ts::bumper`
-- [ ] Wood balls dropped at five spots across a funnel's mouth all pass through its neck (|x| < 60 mm at neck height) and fall below it — test: `tests/determinism/fun-parts.test.ts::funnel`
-- [ ] A ball dropped into the top of a chute leaves its bottom end moving right, within 20° of horizontal — test: `tests/determinism/fun-parts.test.ts::chute`
-- [ ] The bell fires once when struck, and never for a ball set down against it at rest — test: `tests/determinism/goals.test.ts::bell`
-- [ ] The cup fires after a ball rests inside for 0.5 s, not while the ball is moving, and never for a ball resting just outside it — test: `tests/determinism/goals.test.ts::cup`
-- [ ] `goalHit` is emitted once per goal, `all` is true on the last one, and `runEnded.works` is true only when every goal fired — test: `tests/unit/run-end.test.ts::works`
-- [ ] In the browser, the tray shows 9 cards, including bumper, funnel and chute, and a ball dropped onto `garage-test`'s bell shows "WORKS!" — test: `tests/browser/build-run-reset.mjs::goals`
+- [x] Compound shapes: a ball sitting inside a funnel's V or a chute's curve does not overlap it, but a ball on a wall does. Ball and box parts still build exactly as before (golden hash unchanged) — test: `tests/unit/placement.test.ts::compound shapes`, `tests/determinism/golden.test.ts`
+- [x] A ball dropped 0.5 m onto a flat bumper rebounds higher than 0.5 m and lower than 2.5 m — test: `tests/determinism/fun-parts.test.ts::bumper`
+- [x] Wood balls dropped at five spots across a funnel's mouth all pass through its neck (|x| < 60 mm at neck height) and fall below it — test: `tests/determinism/fun-parts.test.ts::funnel`
+- [x] A ball dropped into the top of a chute leaves its bottom end moving right, within 20° of horizontal — test: `tests/determinism/fun-parts.test.ts::chute`
+- [x] The bell fires once when struck, and never for a ball set down against it at rest — test: `tests/determinism/goals.test.ts::bell`
+- [x] The cup fires after a ball rests inside for 0.5 s, not while the ball is moving, and never for a ball resting just outside it — test: `tests/determinism/goals.test.ts::cup`
+- [x] `goalHit` is emitted once per goal, `all` is true on the last one, and `runEnded.works` is true only when every goal fired — test: `tests/unit/run-end.test.ts::works`
+- [x] In the browser, the tray shows 9 cards, including bumper, funnel and chute, and a ball dropped onto `garage-test`'s bell shows "WORKS!" — test: `tests/browser/build-run-reset.mjs::goals`
 - [ ] The new parts are fun to combine, and the goal feedback reads clearly — verified by user playtest
 
 ## Exit condition
@@ -75,3 +75,12 @@ User builds a machine in `garage-test` that rolls a ball through a chute and off
 
 - **Bell trigger:** the original note said "impulse above a threshold". The trigger is now the striking body's speed on first contact. Impulse scales with mass, so a heavy steel ball nudged gently would ring the bell, and a resting contact produces impulse every step.
 - Tune the bumper kick and the bell/cup thresholds in playtest. All live in `src/sim/constants.ts`.
+
+### Progress log (2026-11-30)
+
+- Red (`test(m05)` commit) → green. 45/45 Node tests, browser test, smoke and the Chromium golden all pass; the **golden hash is unchanged**. Single shapes at the origin skip the collider offset and rotation calls.
+- **Contact detection:** Rapier's manifold distances are measured before a step resolves an impact, so on the impact step the gap can still read about 5 mm. "Touching" therefore means a point within 2 mm **or** a contact the solver pushed on (`contactImpulse > 0`). This is shared with rolling resistance.
+- **Bumper:** it kicks only on a *new* contact on its face side. A ball dropped on a flat bumper keeps bouncing like a trampoline (bounded at about 2 m) until the 60 s cap. That's a fun trait, but watch it in playtest.
+- **Browser test fix (setup only):** the goals case drops a golf ball, because both tray balls are already placed by then, and it waits for the camera to settle after the previous Reset before clicking.
+- **Look:** goals are bright brass with a soft resting glow, and glow brighter once fired. The "WORKS!" banner pops in at the top and hides on Reset.
+- **Live-iterate:** chute at (-300, 900), wood ball dropped into its mouth. The ball runs out of the chute, along the floor, and rings the bell at about step 300 → WORKS! Screenshots: `output/iterate/m05-*.png`.

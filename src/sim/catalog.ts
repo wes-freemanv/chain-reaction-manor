@@ -8,8 +8,20 @@ import { BLOCK } from './parts/block.ts';
 import { DOMINO } from './parts/domino.ts';
 import { GOLF_BALL } from './parts/golf-ball.ts';
 import { PING_PONG_BALL } from './parts/ping-pong-ball.ts';
+import { BUMPER } from './parts/bumper.ts';
+import { FUNNEL_PART } from './parts/funnel.ts';
+import { CHUTE } from './parts/chute.ts';
 
-export type PartKind = 'ball' | 'plank' | 'box' | 'domino' | 'golf-ball' | 'ping-pong-ball';
+export type PartKind =
+  | 'ball'
+  | 'plank'
+  | 'box'
+  | 'domino'
+  | 'golf-ball'
+  | 'ping-pong-ball'
+  | 'bumper'
+  | 'funnel'
+  | 'chute';
 
 export interface PartKindDef {
   label: string;
@@ -25,4 +37,7 @@ export const PART_KINDS: Readonly<Record<PartKind, PartKindDef>> = {
   domino: DOMINO,
   'golf-ball': GOLF_BALL,
   'ping-pong-ball': PING_PONG_BALL,
+  bumper: BUMPER,
+  funnel: FUNNEL_PART,
+  chute: CHUTE,
 };

@@ -137,8 +137,13 @@ try {
     ['bell'],
     'garage-test has a bell goal',
   );
-  await page.key('Digit1');
+  await cameraSettled(); // the previous Reset eases the camera back; click once it stops
+  await page.key('Digit5'); // golf ball: both tray balls are already placed by now
   await clickBoard(2750, 700);
+  t.ok(
+    (await page.state()).parts.some((p) => p.kind === 'golf-ball'),
+    'golf ball placed above the bell',
+  );
   await page.key('Space');
   await page.advance(2500);
   s = await page.state();

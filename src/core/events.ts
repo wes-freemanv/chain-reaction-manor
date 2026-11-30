@@ -8,7 +8,10 @@ export type GameEvents = {
   modeChanged: { mode: 'build' | 'run'; sub: RunSub | null };
   runArming: { ticks: number };
   runStarted: Record<string, never>;
-  runEnded: { step: number; reason: 'settled' | 'timeCap' };
+  /** works: the level has goals and every one fired this run. */
+  runEnded: { step: number; reason: 'settled' | 'timeCap'; works: boolean };
+  /** A goal fired (once per run). all: this hit completes every goal (Works). */
+  goalHit: { id: number; kind: 'bell' | 'cup'; step: number; all: boolean };
   buildChanged: Record<string, never>;
   placementRefused: { reason: RefusalReason };
 };

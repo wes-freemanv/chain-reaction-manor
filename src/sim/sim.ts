@@ -2,9 +2,12 @@
 // Reset = rebuild from the part list (tech.md rule 5), never a physics-state restore.
 import type { Rapier } from './physics.ts';
 import type { PartSpec, PartType } from './parts.ts';
-import { buildWorld, type BuiltBody, type BuiltWorld } from './build-world.ts';
+import { buildWorld, type BuiltWorld } from './build-world.ts';
+import { createTriggers, touching, type GoalHit, type Triggers } from './triggers.ts';
 import { MATERIALS } from './materials.ts';
-import { ROLLING_CONTACT_GAP_M, SIM_DT } from './constants.ts';
+import { SIM_DT } from './constants.ts';
+
+export type { GoalHit } from './triggers.ts';
 
 export interface BodyState {
   id: number;
@@ -35,6 +38,10 @@ export interface Sim {
   setLinvel(id: number, vx: number, vy: number): void;
   rebuild(): void;
   readBodies(): BodyState[];
+  /** Goal part IDs in this world (ascending). */
+  readonly goalIds: readonly number[];
+  /** Goal hits since the last call (each goal fires at most once per run). */
+  takeGoalHits(): GoalHit[];
   /** True when every dynamic body is asleep (vacuously true with none). */
   allDynamicSleeping(): boolean;
   dispose(): void;
@@ -44,6 +51,7 @@ export function createSim(R: Rapier, parts: readonly PartSpec[], opts: SimOption
   const checkpoints = new Set(opts.checkpoints ?? []);
   const snapshots = new Map<number, Uint8Array>();
   let built: BuiltWorld = buildWorld(R, parts);
+  let triggers: Triggers = createTriggers(built);
   let stepCount = 0;
 
   return {
@@ -54,8 +62,10 @@ export function createSim(R: Rapier, parts: readonly PartSpec[], opts: SimOption
     step() {
       applyRollingResistance(built);
       applyAirDrag(built);
+      triggers.beforeStep();
       built.world.step();
       stepCount += 1;
+      triggers.afterStep(stepCount);
       if (checkpoints.has(stepCount)) snapshots.set(stepCount, built.world.takeSnapshot());
     },
     setLinvel(id, vx, vy) {
@@ -66,8 +76,15 @@ export function createSim(R: Rapier, parts: readonly PartSpec[], opts: SimOption
     rebuild() {
       built.world.free();
       built = buildWorld(R, parts);
+      triggers = createTriggers(built);
       stepCount = 0;
       snapshots.clear();
+    },
+    get goalIds() {
+      return triggers.goalIds;
+    },
+    takeGoalHits() {
+      return triggers.take();
     },
     readBodies() {
       return built.bodies.map(({ spec, body }) => {
@@ -115,7 +132,7 @@ function applyRollingResistance(built: BuiltWorld): void {
     let k = 0;
     world.contactPairsWith(b.collider, (other) => {
       const rate = (own + (rollingByCollider.get(other.handle) ?? own)) / 2;
-      if (rate > k && touching(built, b, other)) k = rate;
+      if (rate > k && touching(built, b.collider, other)) k = rate;
     });
     if (k <= 0) continue;
     const f = Math.max(0, 1 - k * SIM_DT);
@@ -124,16 +141,6 @@ function applyRollingResistance(built: BuiltWorld): void {
     b.body.setLinvel({ x: v.x * f, y: v.y * f, z: v.z * f }, false);
     b.body.setAngvel({ x: w.x * f, y: w.y * f, z: w.z * f }, false);
   }
-}
-
-function touching(built: BuiltWorld, b: BuiltBody, other: BuiltBody['collider']): boolean {
-  let hit = false;
-  built.world.contactPair(b.collider, other, (manifold) => {
-    for (let i = 0; i < manifold.numContacts(); i++) {
-      if (manifold.contactDist(i) <= ROLLING_CONTACT_GAP_M) hit = true;
-    }
-  });
-  return hit;
 }
 
 /**

@@ -54,7 +54,28 @@ export function createHud(
     if (m === 'build') show('BUILD', HINTS.build);
     else show(sub === 'arming' ? 'READY…' : sub === 'paused' ? 'PAUSED' : 'RUNNING', HINTS.run);
   });
-  bus.on('runEnded', ({ reason }) =>
-    show(reason === 'settled' ? 'RUN ENDED · settled' : 'RUN ENDED · time cap', HINTS.run),
+  bus.on('runEnded', ({ reason, works }) =>
+    show(
+      (reason === 'settled' ? 'RUN ENDED · settled' : 'RUN ENDED · time cap') +
+        (works ? ' · WORKS!' : ''),
+      HINTS.run,
+    ),
   );
+
+  // Works banner (milestone 05): shown when the last goal fires, hidden on Reset.
+  const banner = document.createElement('div');
+  banner.className = 'hud-works';
+  banner.textContent = 'WORKS!';
+  banner.hidden = true;
+  root.appendChild(banner);
+  bus.on('goalHit', ({ all }) => {
+    if (!all) return;
+    banner.hidden = false;
+    banner.classList.remove('pop');
+    void banner.offsetWidth; // restart the CSS animation
+    banner.classList.add('pop');
+  });
+  bus.on('modeChanged', ({ mode: m }) => {
+    if (m === 'build') banner.hidden = true;
+  });
 }

@@ -35,6 +35,8 @@ export class Game {
   mode: Mode = BUILD;
   sim: Sim | null = null;
   ended: GameEvents['runEnded'] | null = null;
+  /** Goals fired in the current run, by part ID. */
+  readonly firedGoals = new Set<number>();
   private armingLeft = 0;
 
   constructor(
@@ -116,6 +118,10 @@ export class Game {
     }
     if (this.mode.sub !== 'playing' || this.ended || !this.sim) return;
     this.sim.step();
+    for (const hit of this.sim.takeGoalHits()) {
+      this.firedGoals.add(hit.id);
+      this.bus.emit('goalHit', { ...hit, all: this.allGoalsFired() });
+    }
     const cap = this.opts.runCapSteps ?? RUN_TIME_CAP_STEPS;
     const reason = this.sim.allDynamicSleeping()
       ? 'settled'
@@ -123,9 +129,23 @@ export class Game {
         ? 'timeCap'
         : null;
     if (reason) {
-      this.ended = { step: this.sim.stepCount, reason };
+      this.ended = { step: this.sim.stepCount, reason, works: this.allGoalsFired() };
       this.bus.emit('runEnded', this.ended);
     }
+  }
+
+  /** Goal part IDs of this level (ascending). */
+  goalIds(): number[] {
+    return this.level.parts
+      .filter((p) => p.type === 'bell' || p.type === 'cup')
+      .map((p) => p.id)
+      .sort((a, b) => a - b);
+  }
+
+  /** True when the level has goals and every one has fired this run. */
+  allGoalsFired(): boolean {
+    const ids = this.goalIds();
+    return ids.length > 0 && ids.every((id) => this.firedGoals.has(id));
   }
 
   private runPause(): void {
@@ -136,6 +156,7 @@ export class Game {
         checkpoints: this.opts.checkpoints ?? DEFAULT_CHECKPOINTS,
       });
       this.ended = null;
+      this.firedGoals.clear();
       this.armingLeft = this.opts.armingTicks ?? RUN_ARMING_TICKS;
       if (this.armingLeft <= 0) return this.setPlaying();
       this.setMode(next);
@@ -158,6 +179,7 @@ export class Game {
     this.sim?.dispose();
     this.sim = null;
     this.ended = null;
+    this.firedGoals.clear();
     this.setMode(BUILD);
     return true;
   }

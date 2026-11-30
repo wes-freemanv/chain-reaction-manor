@@ -8,6 +8,7 @@ import type { BodyState } from '../sim/sim.ts';
 import { BOX_HALF_DEPTH_MM, MM_PER_M } from '../sim/constants.ts';
 import { CameraController } from './camera.ts';
 import { MATERIAL_LOOKS } from './materials.ts';
+import { localShapes } from '../sim/shapes.ts';
 
 export interface DrawPart {
   owner: 'level' | 'player';
@@ -35,6 +36,9 @@ export interface SceneView {
     alpha: number,
     dt: number,
   ): void;
+  /** Light a goal that fired (stays lit until clearGoals). */
+  lightGoal(id: number): void;
+  clearGoals(): void;
   /** Refusal feedback: shake the ghost, or the selected part. */
   shake(): void;
   /** Jump every rotation tween to its target (used on Reset: instant snap back). */
@@ -55,6 +59,10 @@ const COLORS = {
   ghostBad: 0xe53935,
   hover: 0x2a1a08,
   selected: 0x5a3a10,
+  brass: 0xf0c050,
+  /** Goals glow softly at rest so they read as targets, and brightly once fired. */
+  goalIdle: 0x3a2800,
+  goalLit: 0xa06a00,
 } as const;
 
 const ROTATE_TWEEN_S = 0.08;
@@ -63,24 +71,62 @@ const SHAKE_AMPLITUDE_M = 0.014;
 const DEG = Math.PI / 180;
 const m = (mm: number) => mm / MM_PER_M;
 
-/** Mesh identity: geometry plus material, so a material swap rebuilds the mesh's look. */
+/** Mesh identity: geometry plus material, so a material swap rebuilds the part's look. */
 const geometryKey = (s: PartSpec) =>
-  (s.type === 'ball' ? `ball:${s.r}` : `${s.type}:${s.hw}x${s.hh}`) + `:${s.mat ?? '-'}`;
+  (s.type === 'ball'
+    ? `ball:${s.r}`
+    : s.type === 'box' || s.type === 'static-box'
+      ? `${s.type}:${s.hw}x${s.hh}`
+      : s.type) + `:${s.mat ?? '-'}`;
 
-function makeGeometry(s: PartSpec): THREE.BufferGeometry {
-  return s.type === 'ball'
-    ? new THREE.SphereGeometry(m(s.r), 32, 16)
-    : new THREE.BoxGeometry(m(s.hw) * 2, m(s.hh) * 2, m(BOX_HALF_DEPTH_MM) * 2);
+/** A bell silhouette (lathe) that fits inside the bell's physics box. */
+function bellGeometry(hwMm: number, hhMm: number): THREE.BufferGeometry {
+  const w = m(hwMm);
+  const h = m(hhMm) * 2;
+  const pts = [
+    [0, h],
+    [w * 0.18, h],
+    [w * 0.2, h * 0.9],
+    [w * 0.45, h * 0.82],
+    [w * 0.62, h * 0.55],
+    [w * 0.72, h * 0.25],
+    [w, h * 0.06],
+    [w, 0],
+    [0, 0],
+  ].map(([x, y]) => new THREE.Vector2(x, y - h / 2));
+  return new THREE.LatheGeometry(pts, 32);
+}
+
+/** One group per part, built from the part's local shapes (sim/shapes.ts). */
+function makeObject(s: PartSpec, material: THREE.Material): THREE.Group {
+  const group = new THREE.Group();
+  for (const shape of localShapes(s)) {
+    const geometry =
+      shape.kind === 'circle'
+        ? new THREE.SphereGeometry(m(shape.r), 32, 16)
+        : s.type === 'bell'
+          ? bellGeometry(shape.hw, shape.hh)
+          : new THREE.BoxGeometry(m(shape.hw) * 2, m(shape.hh) * 2, m(BOX_HALF_DEPTH_MM) * 2);
+    const mesh = new THREE.Mesh(geometry, material);
+    mesh.position.set(m(shape.x), m(shape.y), 0);
+    if (shape.kind === 'box') mesh.rotation.z = shape.rot * DEG;
+    mesh.castShadow = true;
+    mesh.receiveShadow = true;
+    group.add(mesh);
+  }
+  return group;
 }
 
 function colorFor(p: DrawPart): number {
+  if (p.spec.type === 'bell' || p.spec.type === 'cup') return COLORS.brass;
   if (p.spec.type === 'ball') return COLORS.ball;
   if (p.spec.type === 'box') return COLORS.box;
   return p.owner === 'player' ? COLORS.plank : COLORS.levelStatic;
 }
 
 interface Entry {
-  mesh: THREE.Mesh<THREE.BufferGeometry, THREE.MeshStandardMaterial>;
+  obj: THREE.Group;
+  material: THREE.MeshStandardMaterial;
   key: string;
   /** Resting emissive colour (material glow); hover/selection override it. */
   baseEmissive: number;
@@ -135,17 +181,19 @@ export function createSceneView(container: HTMLElement): SceneView {
   scene.add(backWall);
 
   const entries = new Map<number, Entry>();
+  const litGoals = new Set<number>();
+  const restingGlow = (id: number, e: Entry) =>
+    litGoals.has(id) ? COLORS.goalLit : e.baseEmissive;
   let ghost: Entry | null = null;
   let shakeLeft = 0;
   let shakeClock = 0;
 
   function newEntry(spec: PartSpec, material: THREE.MeshStandardMaterial): Entry {
-    const mesh = new THREE.Mesh(makeGeometry(spec), material);
-    mesh.castShadow = true;
-    mesh.receiveShadow = true;
-    scene.add(mesh);
+    const obj = makeObject(spec, material);
+    scene.add(obj);
     return {
-      mesh,
+      obj,
+      material,
       key: geometryKey(spec),
       baseEmissive: material.emissive.getHex(),
       shown: spec.rot,
@@ -156,9 +204,11 @@ export function createSceneView(container: HTMLElement): SceneView {
   }
 
   function disposeEntry(e: Entry): void {
-    scene.remove(e.mesh);
-    e.mesh.geometry.dispose();
-    e.mesh.material.dispose();
+    scene.remove(e.obj);
+    e.obj.traverse((o) => {
+      if (o instanceof THREE.Mesh) o.geometry.dispose();
+    });
+    e.material.dispose();
   }
 
   /** Ensures exactly one mesh per part, with matching geometry. */
@@ -169,18 +219,19 @@ export function createSceneView(container: HTMLElement): SceneView {
       const e = entries.get(p.spec.id);
       if (e && e.key === geometryKey(p.spec)) continue;
       if (e) disposeEntry(e);
-      const look = p.spec.mat ? MATERIAL_LOOKS[p.spec.mat] : null;
+      const isGoal = p.spec.type === 'bell' || p.spec.type === 'cup';
+      const look = p.spec.mat && !isGoal ? MATERIAL_LOOKS[p.spec.mat] : null;
       // Level props stay a touch darker than the player's parts so the board reads clearly.
       const color = new THREE.Color(look ? look.color : colorFor(p));
       if (look && !look.emissive && p.owner === 'level' && p.spec.type === 'static-box')
         color.multiplyScalar(0.72);
       const material = new THREE.MeshStandardMaterial({
         color,
-        roughness: look ? look.roughness : p.spec.type === 'ball' ? 0.3 : 0.8,
-        metalness: look ? look.metalness : p.spec.type === 'ball' ? 0.8 : 0,
+        roughness: look ? look.roughness : p.spec.type === 'ball' || isGoal ? 0.3 : 0.8,
+        metalness: look ? look.metalness : isGoal ? 0.25 : p.spec.type === 'ball' ? 0.8 : 0,
         transparent: look?.opacity !== undefined,
         opacity: look?.opacity ?? 1,
-        emissive: look?.emissive ?? 0x000000,
+        emissive: isGoal ? COLORS.goalIdle : (look?.emissive ?? 0x000000),
       });
       entries.set(p.spec.id, newEntry(p.spec, material));
     }
@@ -204,10 +255,10 @@ export function createSceneView(container: HTMLElement): SceneView {
         spec,
         new THREE.MeshStandardMaterial({ transparent: true, opacity: 0.45, depthWrite: false }),
       );
-      ghost.mesh.castShadow = false;
+      ghost.obj.traverse((o) => (o.castShadow = false));
     }
-    ghost.mesh.material.color.setHex(valid ? COLORS.ghostOk : COLORS.ghostBad);
-    ghost.mesh.material.emissive.setHex(valid ? 0x0c2a0e : 0x3a0806);
+    ghost.material.color.setHex(valid ? COLORS.ghostOk : COLORS.ghostBad);
+    ghost.material.emissive.setHex(valid ? 0x0c2a0e : 0x3a0806);
   }
 
   const shakeOffset = (dt: number): number => {
@@ -246,23 +297,23 @@ export function createSceneView(container: HTMLElement): SceneView {
       for (const p of frame.parts) {
         const e = entries.get(p.spec.id)!;
         const hidden = p.spec.id === frame.hiddenId;
-        e.mesh.visible = !hidden;
+        e.obj.visible = !hidden;
         const deg = tweenRotation(e, p.spec.rot, dt);
         const shakeHere = !frame.ghost && p.spec.id === frame.selectionId ? shake : 0;
-        e.mesh.position.set(m(p.spec.x) + shakeHere, m(p.spec.y), 0);
-        e.mesh.rotation.set(0, 0, deg * DEG);
-        e.mesh.material.emissive.setHex(
+        e.obj.position.set(m(p.spec.x) + shakeHere, m(p.spec.y), 0);
+        e.obj.rotation.set(0, 0, deg * DEG);
+        e.material.emissive.setHex(
           p.spec.id === frame.selectionId
             ? COLORS.selected
             : p.spec.id === frame.hoverId
               ? COLORS.hover
-              : e.baseEmissive,
+              : restingGlow(p.spec.id, e),
         );
       }
       if (ghost && frame.ghost) {
         const deg = tweenRotation(ghost, frame.ghost.rot, dt);
-        ghost.mesh.position.set(m(frame.ghost.x) + shake, m(frame.ghost.y), 0);
-        ghost.mesh.rotation.set(0, 0, deg * DEG);
+        ghost.obj.position.set(m(frame.ghost.x) + shake, m(frame.ghost.y), 0);
+        ghost.obj.rotation.set(0, 0, deg * DEG);
       }
       camera.update(dt);
       renderer.render(scene, camera.camera);
@@ -276,15 +327,22 @@ export function createSceneView(container: HTMLElement): SceneView {
         const a = prev[i]?.id === b.id ? prev[i] : b;
         const e = entries.get(b.id);
         if (!e) continue;
-        e.mesh.visible = true;
-        e.mesh.material.emissive.setHex(e.baseEmissive);
-        e.mesh.position.set(a.x + (b.x - a.x) * alpha, a.y + (b.y - a.y) * alpha, 0);
+        e.obj.visible = true;
+        e.material.emissive.setHex(restingGlow(b.id, e));
+        e.obj.position.set(a.x + (b.x - a.x) * alpha, a.y + (b.y - a.y) * alpha, 0);
         qa.set(a.qx, a.qy, a.qz, a.qw);
         qb.set(b.qx, b.qy, b.qz, b.qw);
-        e.mesh.quaternion.slerpQuaternions(qa, qb, alpha);
+        e.obj.quaternion.slerpQuaternions(qa, qb, alpha);
       }
       camera.update(dt, curr);
       renderer.render(scene, camera.camera);
+    },
+
+    lightGoal(id) {
+      litGoals.add(id);
+    },
+    clearGoals() {
+      litGoals.clear();
     },
 
     shake() {

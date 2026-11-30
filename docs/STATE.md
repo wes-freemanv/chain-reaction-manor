@@ -2,7 +2,7 @@
 
 ## Last updated
 
-2026-11-30 by Claude (milestone 04 session, cloud container)
+2026-11-30 by Claude (milestones 04–05 session, cloud container)
 
 ## Current phase
 
@@ -10,12 +10,19 @@
 
 ## Current milestone
 
-- [04 — Materials and the ball family](milestones/04-materials-and-ball-family.md): **in-progress**, 8/10 AC. Open: the two user-playtest ACs (materials readable at a glance; swapping is visible and fun).
+- [05 — Fun parts and goals](milestones/05-fun-parts-and-goals.md): **in-progress**, 8/9 AC. Open: the user playtest (parts fun to combine, goal feedback reads clearly).
+- [04](milestones/04-materials-and-ball-family.md): **done** (playtest passed 2026-11-30; ping-pong hit tuned to quadratic drag).
 - [01](milestones/01-deterministic-sim-core.md): still **in-progress**, 9/10. Open: the manual Firefox check (`tests/browser/determinism.html` self-reports ✓/✗).
-- [02](milestones/02-build-run-reset-mouse-keyboard.md): **done** (playtest passed 2026-11-30).
-- Planned next, in order: [05 fun parts and goals](milestones/05-fun-parts-and-goals.md) → [06 dev level builder](milestones/06-dev-level-builder.md) → 07 Freestyle (to be written once 06 ships) → [03 gamepad](milestones/03-gamepad-first-class.md) (reordered by the user).
+- [02](milestones/02-build-run-reset-mouse-keyboard.md): **done**.
+- Planned next, in order: [06 dev level builder](milestones/06-dev-level-builder.md) → 07 Freestyle (to be written once 06 ships) → [03 gamepad](milestones/03-gamepad-first-class.md).
 
 ## Last action
+
+- **Milestone 05 (red → green):** compound part shapes (`src/sim/shapes.ts`), bumper, funnel and chute parts, bell and cup goals (`src/sim/triggers.ts`), `goalHit` / `runEnded.works`, the WORKS! banner, goal glow, and a bell in `garage-test`.
+- **Milestone 04 closed:** the playtest passed. The ping-pong hit was too slow, fixed with quadratic air drag (PR 3). Added `#level` links and the HUD level picker (PR 2). The hosted playtest page is at https://claude.ai/artifact/KBjbggm3aKTwkYkekEy5CF.
+
+Earlier this session:
+
 
 - Installed the game-creator `make-game` skill into the project (`.agents/skills/make-game`, symlinked from `.claude/skills/`). Ran session-start → scope triage → milestone planning in plan mode.
 - **User decisions:**
@@ -36,9 +43,9 @@
 
 ## Next step
 
-1. **User playtest** of milestone 04 at `?level=material-lab` and `garage-test` (exit condition in the milestone). Feed back any tuning, such as rolling rates, bounce and ping-pong drag, all in `MATERIAL_TABLE` (`src/sim/constants.ts`).
+1. **User playtest** of milestone 05 (hosted build or `npm run dev`, `?level=garage-test`): build ball → chute → bumper → bell and see WORKS!. Tuning lives in `src/sim/constants.ts` (`BUMPER_KICK_MPS`, `BELL_STRIKE_SPEED_MPS`, `CUP_*`).
 2. User: the Firefox check for milestone 01.
-3. Then mark 04 done and start milestone 05 (springs, funnels, chutes, bell/cup goals, Works).
+3. Then mark 05 done and start milestone 06 (dev level builder).
 
 ## Blockers
 
@@ -46,7 +53,7 @@ none
 
 ## Notes for next session
 
-- Work is on branch `m04-materials-ball-family` (pushed to origin), not yet merged to `main`.
+- Milestone 04 is merged to `main` (PRs 1–3). Milestone 05 is on branch `m05-fun-parts-goals` (PR open).
 - **Cloud container:** Chrome is at `/opt/pw-browsers/chromium-1243/chrome-linux64/chrome`. Set `CHROME_PATH` to it for `npm run smoke`, `test:browser` and `test:determinism`. The CDP launchers add `--no-sandbox` only when running as root.
 - **Low-RAM ChromeOS dev machine** (user's own): ~2.7 GB total, `/tmp` is RAM-backed. Use `npm install --no-audit --no-fund --maxsockets=2`. Chrome for Testing is at `~/.cache/chrome-for-testing/chrome-headless-shell-linux64/chrome-headless-shell`, Firefox at `~/.cache/firefox-release/firefox/firefox`.
 - **Golden hash:** specs without `mat` use the milestone 01 primitive tuning. Never add `mat` to `src/sim/fixtures/domino-run.ts` without a deliberate `golden:update`.

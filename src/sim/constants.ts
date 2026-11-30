@@ -140,3 +140,34 @@ export const RUN_ARMING_TICKS = 48;
 export const RUN_TIME_CAP_STEPS = 60 * SIM_HZ;
 /** Player part IDs start here; level parts use 1..999. */
 export const PLAYER_ID_START = 1000;
+
+// ---- Milestone 05: fun parts and goals ------------------------------------------------------
+
+/** Bumper pad half-size, mm, and the kick (m/s along the pad normal) on each new contact. */
+export const BUMPER_HALF_MM = { hw: 150, hh: 20 } as const;
+export const BUMPER_KICK_MPS = 2.5;
+/** Funnel: 440 mm mouth, 120 mm neck, 300 mm tall. Walls are 20 mm thick; wallDeg is the
+ * right wall's angle (the left wall mirrors it), wallHalfLength spans neck to mouth. */
+export const FUNNEL = {
+  neckHalf: 60,
+  mouthHalf: 220,
+  halfHeight: 150,
+  wallHalf: 10,
+  wallDeg: 62, // atan2(300, 160) ≈ 61.9°
+  wallHalfLength: 172, // hypot(160, 300) / 2 = 170, plus a little overlap
+} as const;
+/** Curved chute: quarter circle of radius 600 mm in 10° segments, 20 mm thick. */
+export const CHUTE_RADIUS_MM = 600;
+export const CHUTE_SEGMENT_DEG = 10;
+export const CHUTE_WALL_HALF_MM = 10;
+/** Segment half-length: covers its arc (610 mm × tan 5° ≈ 53 mm) with a little overlap. */
+export const CHUTE_SEGMENT_HALF_MM = 58;
+/** Bell goal half-size (physics box), mm, and the arrival speed that rings it. */
+export const BELL_HALF_MM = { hw: 60, hh: 90 } as const;
+export const BELL_STRIKE_SPEED_MPS = 0.35;
+/** Cup goal: 160 mm inside, 20 mm walls, 160 mm tall; fires after a ball rests inside. */
+export const CUP = { innerHalf: 80, wall: 20, halfHeight: 80 } as const;
+export const CUP_REST_SPEED_MPS = 0.05;
+export const CUP_REST_STEPS = 60;
+/** A body counts as touching a goal or bumper within this gap, m. */
+export const TOUCH_GAP_M = 0.002;
