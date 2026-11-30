@@ -2,7 +2,7 @@
 
 ## Last updated
 
-2026-11-30 by Claude (milestones 04–05 session, cloud container)
+2026-11-30 by Claude (milestones 04–07 session, cloud container)
 
 ## Current phase
 
@@ -10,12 +10,13 @@
 
 ## Current milestone
 
-- [06 — Dev level builder](milestones/06-dev-level-builder.md): **in-progress**, 8/9 AC (branch `m06-dev-level-builder`, PR open). Open: the user playtest (authoring feels quick, the file is easy to read and hand-edit).
+- [07 — Freestyle](milestones/07-freestyle.md): **in-progress** (branch `m07-freestyle`).
+- [06 — Dev level builder](milestones/06-dev-level-builder.md): **done** (playtest passed 2026-11-30). Merged to `main` (PR 5).
 - [05 — Fun parts and goals](milestones/05-fun-parts-and-goals.md): **done** (playtest passed 2026-11-30, friction and positioning confirmed). Merged to `main` (PR 4).
 - [04](milestones/04-materials-and-ball-family.md): **done** (playtest passed 2026-11-30; ping-pong hit tuned to quadratic drag).
 - [01](milestones/01-deterministic-sim-core.md): still **in-progress**, 9/10. Open: the manual Firefox check (`tests/browser/determinism.html` self-reports ✓/✗).
 - [02](milestones/02-build-run-reset-mouse-keyboard.md): **done**.
-- Planned next, in order: 07 Freestyle (to be written once 06 ships) → [03 gamepad](milestones/03-gamepad-first-class.md).
+- Planned next: [03 gamepad](milestones/03-gamepad-first-class.md), then milestone planning for scoring, Garage levels and the 3D room (ADR-0002).
 
 ## Last action
 
