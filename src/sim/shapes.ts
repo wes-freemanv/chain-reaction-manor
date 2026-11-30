@@ -9,6 +9,7 @@ import {
   CHUTE_RADIUS_MM,
   CHUTE_SEGMENT_DEG,
   CHUTE_SEGMENT_HALF_MM,
+  CHUTE_LIP_HALF_MM,
   CHUTE_WALL_HALF_MM,
   CUP,
   FUNNEL,
@@ -53,6 +54,8 @@ function chuteShapes(): LocalShape[] {
       box(c + mid * cos, c + mid * sin, CHUTE_SEGMENT_HALF_MM, CHUTE_WALL_HALF_MM, a + 90),
     );
   }
+  // Exit lip: a short flat run past the bottom of the arc (inner face at y = c - R).
+  shapes.push(box(c + CHUTE_LIP_HALF_MM, c - mid, CHUTE_LIP_HALF_MM, CHUTE_WALL_HALF_MM));
   return shapes;
 }
 

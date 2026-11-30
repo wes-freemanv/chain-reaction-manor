@@ -68,8 +68,10 @@ test('overlap rejected', async () => {
   const { game } = await makeGame();
   assert.equal(placeAt(game, 0, SPOTS.ballOnLedge.x, SPOTS.ballOnLedge.y), true);
   const before = structuredClone(game.build.parts);
-  // A block centred on the ball overlaps it: refused, part list unchanged.
-  assert.equal(placeAt(game, 2, SPOTS.ballOnLedge.x, SPOTS.ballOnLedge.y), false);
+  // A block centred on the ball (where surface snap settled it) overlaps it: refused, part
+  // list unchanged.
+  const ball = game.build.parts[0].spec;
+  assert.equal(placeAt(game, 2, ball.x, ball.y), false);
   assert.deepEqual(game.build.parts, before);
 });
 

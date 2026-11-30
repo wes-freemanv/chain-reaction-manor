@@ -34,8 +34,11 @@ export interface Sim {
   readonly stepCount: number;
   readonly snapshots: ReadonlyMap<number, Uint8Array>;
   step(): void;
-  /** Sets a body's planar velocity, m/s (test setups and launch-speed level starts). */
-  setLinvel(id: number, vx: number, vy: number): void;
+  /** Sets a body's planar velocity, m/s, and optionally its spin about +Z, rad/s (test
+   * setups and launch-speed level starts). */
+  setLinvel(id: number, vx: number, vy: number, wz?: number): void;
+  /** Angular velocity about +Z, rad/s (tests). */
+  angvelZ(id: number): number;
   rebuild(): void;
   readBodies(): BodyState[];
   /** Goal part IDs in this world (ascending). */
@@ -64,14 +67,21 @@ export function createSim(R: Rapier, parts: readonly PartSpec[], opts: SimOption
       applyAirDrag(built);
       triggers.beforeStep();
       built.world.step();
+      pinToPlane(built);
       stepCount += 1;
       triggers.afterStep(stepCount);
       if (checkpoints.has(stepCount)) snapshots.set(stepCount, built.world.takeSnapshot());
     },
-    setLinvel(id, vx, vy) {
+    setLinvel(id, vx, vy, wz) {
       const b = built.bodies.find((e) => e.spec.id === id);
       if (!b) throw new Error(`no body with id ${id}`);
       b.body.setLinvel({ x: vx, y: vy, z: 0 }, true);
+      if (wz !== undefined) b.body.setAngvel({ x: 0, y: 0, z: wz }, true);
+    },
+    angvelZ(id) {
+      const b = built.bodies.find((e) => e.spec.id === id);
+      if (!b) throw new Error(`no body with id ${id}`);
+      return b.body.angvel().z;
     },
     rebuild() {
       built.world.free();
@@ -157,5 +167,20 @@ function applyAirDrag(built: BuiltWorld): void {
     const speed = Math.sqrt(v.x * v.x + v.y * v.y);
     const f = Math.max(0, 1 - c * speed * SIM_DT);
     b.body.setLinvel({ x: v.x * f, y: v.y * f, z: v.z * f }, false);
+  }
+}
+
+/**
+ * Keeps material bodies on the board plane (z = 0, no z velocity). They lock only X/Y
+ * rotation, because Rapier drops friction when Z translation is locked as well. Contacts
+ * are all in-plane, so this only removes numerical drift. Bodies in ID order.
+ */
+function pinToPlane(built: BuiltWorld): void {
+  for (const b of built.bodies) {
+    if (!b.spec.mat || !b.body.isDynamic()) continue;
+    const t = b.body.translation();
+    if (t.z !== 0) b.body.setTranslation({ x: t.x, y: t.y, z: 0 }, false);
+    const v = b.body.linvel();
+    if (v.z !== 0) b.body.setLinvel({ x: v.x, y: v.y, z: 0 }, false);
   }
 }

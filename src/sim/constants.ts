@@ -107,9 +107,11 @@ export const MATERIAL_TABLE = {
   celluloid: {
     label: 'Ping-pong',
     density: 0,
-    friction: 0.63246,
+    // Slick on purpose: with real friction a struck hollow ball loses 40% of its speed
+    // spinning up; a slick shell skids on and stays zippy (playtest 2026-11-30).
+    friction: 0.1,
     restitution: 0.92195,
-    selfFriction: 0.4,
+    selfFriction: 0.01,
     selfRestitution: 0.85,
     rolling: 0.03,
     linearDamping: 0,
@@ -124,8 +126,13 @@ export const ROLLING_CONTACT_GAP_M = 0.002;
 export const SHELL_INERTIA_FACTOR = 0.6666666666666666;
 export const PI = 3.141592653589793;
 
-/** Placement grid (feel decision 2: 10 cm grid by default, Shift = free 1 mm placement). */
-export const GRID_MM = 100;
+/** Placement grid: 10 mm by default, Shift = free 1 mm placement. Milestone 02 started at
+ * 100 mm; playtest 2026-11-30 asked for finer positioning. */
+export const GRID_MM = 10;
+/** Surface snap for loose parts: settle down onto a surface up to this far below, or lift
+ * out of one up to SURFACE_LIFT_MM, so parts start at rest instead of dropping. */
+export const SURFACE_SNAP_MM = 150;
+export const SURFACE_LIFT_MM = 60;
 /** Parts may touch; overlap only counts when penetration exceeds this. */
 export const PLACEMENT_OVERLAP_TOLERANCE_MM = 1;
 /** Rotation steps in whole degrees: Q/E coarse, Ctrl+scroll fine. */
@@ -156,12 +163,18 @@ export const FUNNEL = {
   wallDeg: 62, // atan2(300, 160) ≈ 61.9°
   wallHalfLength: 172, // hypot(160, 300) / 2 = 170, plus a little overlap
 } as const;
-/** Curved chute: quarter circle of radius 600 mm in 10° segments, 20 mm thick. */
+/** Curved chute: quarter circle of radius 600 mm in 2° segments (10° made spinning balls
+ * rattle over the joints), 20 mm thick. */
 export const CHUTE_RADIUS_MM = 600;
-export const CHUTE_SEGMENT_DEG = 10;
+export const CHUTE_SEGMENT_DEG = 2;
 export const CHUTE_WALL_HALF_MM = 10;
-/** Segment half-length: covers its arc (610 mm × tan 5° ≈ 53 mm) with a little overlap. */
-export const CHUTE_SEGMENT_HALF_MM = 58;
+/** Segment half-length: covers its arc (610 mm × tan 1° ≈ 10.6 mm) with a little overlap. */
+export const CHUTE_SEGMENT_HALF_MM = 13;
+/** Chutes guide rather than bounce: their surfaces absorb bounce (restitution 0). With wood's
+ * bounce, balls hopped down the curve and left it at odd angles (playtest 2026-11-30). */
+export const CHUTE_RESTITUTION = 0;
+/** Flat exit lip at the bottom end so a spinning ball rolls off cleanly, mm. */
+export const CHUTE_LIP_HALF_MM = 40;
 /** Bell goal half-size (physics box), mm, and the arrival speed that rings it. */
 export const BELL_HALF_MM = { hw: 60, hh: 90 } as const;
 export const BELL_STRIKE_SPEED_MPS = 0.35;

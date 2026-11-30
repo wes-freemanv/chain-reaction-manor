@@ -59,6 +59,9 @@ Without goals there are no real levels for the level builder (06) to author. The
 - [x] The cup fires after a ball rests inside for 0.5 s, not while the ball is moving, and never for a ball resting just outside it — test: `tests/determinism/goals.test.ts::cup`
 - [x] `goalHit` is emitted once per goal, `all` is true on the last one, and `runEnded.works` is true only when every goal fired — test: `tests/unit/run-end.test.ts::works`
 - [x] In the browser, the tray shows 9 cards, including bumper, funnel and chute, and a ball dropped onto `garage-test`'s bell shows "WORKS!" — test: `tests/browser/build-run-reset.mjs::goals`
+- [x] (Playtest 2026-11-30) Sliding friction works. A wood block holds on a 15° wood plank, and a wood block shoved at 2 m/s stops within 0.7 m on wood but glides more than 2 m on ice. Balls actually roll (ωr ≈ v), and material bodies stay on the board plane — test: `tests/determinism/materials.test.ts::friction decides sliding`, `::sliding friction stops a pushed block`, `::balls roll: friction spins them up`, `::material bodies stay on the board plane`
+- [x] (Playtest 2026-11-30) Finer, smoother positioning. The grid is 10 mm (Shift = 1 mm). Loose parts (balls, blocks, dominoes) held up to 150 mm above a surface settle onto it, and parts dipped into a surface lift onto it, so they start at rest. Fixed parts never snap — test: `tests/unit/placement.test.ts::grid snap and bypass`, `tests/unit/build-state.test.ts::surface snap: loose parts settle onto the surface below`
+- [x] (Playtest 2026-11-30) In the browser, a domino clicked just above the floor settles onto it and is still standing after 1.5 s of Run — test: `tests/browser/build-run-reset.mjs::domino stays standing`
 - [ ] The new parts are fun to combine, and the goal feedback reads clearly — verified by user playtest
 
 ## Exit condition
@@ -84,3 +87,19 @@ User builds a machine in `garage-test` that rolls a ball through a chute and off
 - **Browser test fix (setup only):** the goals case drops a golf ball, because both tray balls are already placed by then, and it waits for the camera to settle after the previous Reset before clicking.
 - **Look:** goals are bright brass with a soft resting glow, and glow brighter once fired. The "WORKS!" banner pops in at the top and hides on Reset.
 - **Live-iterate:** chute at (-300, 900), wood ball dropped into its mouth. The ball runs out of the chute, along the floor, and rings the bell at about step 300 → WORKS! Screenshots: `output/iterate/m05-*.png`.
+
+### Playtest 2026-11-30: friction and positioning
+
+- **User:** "The block of wood still slides around like it's a block of ice, and the positioning isn't small enough to set the dominoes or anything directly onto the surfaces of the tracks. The dominoes just fall over because they drop. Make the positioning smoother."
+- **Root cause (friction):** Rapier drops sliding friction when a body has Z translation **and** X/Y rotation all locked. Any one of those locks alone is fine; it's the combination. A wood block shoved at 2 m/s never slowed, and balls never spun: they slid, and only the rolling-resistance code slowed them. This was a milestone 04 bug the tests missed: "holds on felt/rubber" passed, but wood was never checked.
+- **Fix:**
+  - Material bodies lock only X/Y rotation. `sim.ts` `pinToPlane()` zeroes z and z-velocity after every step (deterministic, ID order).
+  - Unmaterialed (milestone 01) bodies keep the old lock, so the **golden hash is unchanged**.
+- **Knock-on effects of real friction:**
+  - **Ping-pong:** a struck hollow ball now loses about 40% of its speed spinning up, so celluloid is made slick (coefficient 0.1) to keep the zip the user approved. The "zips away" AC now checks at 0.5 s with a rolling steel ball (0.36 m ahead), since a steel ball eventually catches it.
+  - **Chute:** with spin, a ball rattled over the 10° segment joints and bounced off the wooden curve. Now 2° segments, chute surfaces absorb bounce (`CHUTE_RESTITUTION = 0`), and a flat exit lip lets the ball leave cleanly.
+- **Positioning:**
+  - `GRID_MM` changed from 100 to 10. That reverses milestone 02 feel decision 2 at the user's request.
+  - Surface snap (`BuildState.settle`) works in integer-mm steps using the existing overlap math.
+  - Three refusal tests used "inside the ledge" as their invalid spot, which surface snap now lifts out. They use the end wall or the ball's settled spot instead.
+- **Live-iterate:** a ramp onto a plank shelf with five dominoes clicked roughly above it. They settled onto the shelf, stood through the run, and the ball knocked the whole row over. Screenshots: `output/iterate/m05-dominoes-*.png`.

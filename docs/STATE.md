@@ -10,7 +10,7 @@
 
 ## Current milestone
 
-- [05 — Fun parts and goals](milestones/05-fun-parts-and-goals.md): **in-progress**, 8/9 AC. Open: the user playtest (parts fun to combine, goal feedback reads clearly).
+- [05 — Fun parts and goals](milestones/05-fun-parts-and-goals.md): **in-progress**, 11/12 AC. Open: the user playtest (parts fun to combine, goal feedback reads clearly). Playtest 1 found sliding wood and coarse positioning; both are fixed (friction plane-lock bug, 10 mm grid plus surface snap).
 - [04](milestones/04-materials-and-ball-family.md): **done** (playtest passed 2026-11-30; ping-pong hit tuned to quadratic drag).
 - [01](milestones/01-deterministic-sim-core.md): still **in-progress**, 9/10. Open: the manual Firefox check (`tests/browser/determinism.html` self-reports ✓/✗).
 - [02](milestones/02-build-run-reset-mouse-keyboard.md): **done**.
@@ -18,6 +18,11 @@
 
 ## Last action
 
+- **Milestone 05 playtest fixes:**
+  - Rapier dropped sliding friction under the full plane lock. Material bodies now lock X/Y rotation only, with z pinned in the sim.
+  - 10 mm grid, plus surface snap for loose parts.
+  - Chute: 2° segments, no bounce, an exit lip.
+  - Slick celluloid keeps ping-pong zippy.
 - **Milestone 05 (red → green):** compound part shapes (`src/sim/shapes.ts`), bumper, funnel and chute parts, bell and cup goals (`src/sim/triggers.ts`), `goalHit` / `runEnded.works`, the WORKS! banner, goal glow, and a bell in `garage-test`.
 - **Milestone 04 closed:** the playtest passed. The ping-pong hit was too slow, fixed with quadratic air drag (PR 3). Added `#level` links and the HUD level picker (PR 2). The hosted playtest page is at https://claude.ai/artifact/KBjbggm3aKTwkYkekEy5CF.
 

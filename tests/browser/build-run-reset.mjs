@@ -131,6 +131,22 @@ try {
   await page.key('KeyR');
   t.eq((await page.state()).parts, beforeRun, 'materials survive Run -> Reset');
 
+  // Playtest 2026-11-30: a domino clicked a little above the floor settles onto it and stays
+  // standing when the run starts (it used to drop and fall over).
+  await cameraSettled();
+  await page.key('Digit4');
+  await clickBoard(-2000, 160);
+  s = await page.state();
+  const domino = s.parts.find((p) => p.kind === 'domino');
+  t.ok(domino && domino.y >= 100 && domino.y <= 101, `domino rests on the floor (y ${domino?.y})`);
+  await page.key('Space');
+  await page.advance(1500);
+  s = await page.state();
+  const standing = s.bodies.find((b) => b.id === domino?.id);
+  t.ok(standing && Math.abs(standing.y - 100) < 3, `domino stays standing (y ${standing?.y})`);
+  t.ok(standing && Math.abs(standing.x - -2000) < 3, `domino did not move (x ${standing?.x})`);
+  await page.key('KeyR');
+
   // Milestone 05 goals: a ball dropped onto the bell rings it and shows WORKS!
   t.eq(
     s.goals.map((g) => g.kind),

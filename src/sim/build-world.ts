@@ -8,6 +8,7 @@ import { MATERIALS, type MaterialId } from './materials.ts';
 import { localShapes } from './shapes.ts';
 import {
   BOX_HALF_DEPTH_MM,
+  CHUTE_RESTITUTION,
   GRAVITY_Y,
   MM_PER_M,
   PI,
@@ -64,11 +65,17 @@ export function buildWorld(R: Rapier, parts: readonly PartSpec[]): BuiltWorld {
     const desc = (dynamic ? R.RigidBodyDesc.dynamic() : R.RigidBodyDesc.fixed())
       .setTranslation(m(spec.x), m(spec.y), 0)
       .setRotation({ x: 0, y: 0, z: qz, w: qw });
-    if (dynamic) {
-      // 2.5D plane lock: move in X/Y only, rotate about Z only.
-      desc.enabledTranslations(true, true, false).enabledRotations(false, false, true);
-    }
     const matId = spec.mat ?? DEFAULT_MATERIAL[spec.type];
+    if (dynamic && !matId) {
+      // Milestone 01 plane lock (golden fixture): move in X/Y only, rotate about Z only.
+      // Rapier drops sliding friction when Z translation and X/Y rotation are all locked.
+      desc.enabledTranslations(true, true, false).enabledRotations(false, false, true);
+    } else if (dynamic) {
+      // Material bodies lock only X/Y rotation; sim.ts pins z = 0 after every step. Locking
+      // all three axes makes Rapier drop sliding friction, so blocks glided like ice and
+      // balls slid instead of rolling (playtest 2026-11-30).
+      desc.enabledRotations(false, false, true);
+    }
     const mat = matId ? MATERIALS[matId] : null;
     if (dynamic && mat) desc.setLinearDamping(mat.linearDamping);
     const body = world.createRigidBody(desc);
@@ -89,7 +96,7 @@ export function buildWorld(R: Rapier, parts: readonly PartSpec[]): BuiltWorld {
       if (mat) {
         // Milestone 04 materials: per-material sqrt coefficients, multiplied per contact pair.
         cd.setFriction(mat.friction)
-          .setRestitution(mat.restitution)
+          .setRestitution(spec.type === 'chute' ? CHUTE_RESTITUTION : mat.restitution)
           .setFrictionCombineRule(R.CoefficientCombineRule.Multiply)
           .setRestitutionCombineRule(R.CoefficientCombineRule.Multiply);
         if (dynamic && shape.kind === 'circle' && mat.shellArealDensity > 0) {
