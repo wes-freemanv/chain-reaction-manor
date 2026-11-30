@@ -38,11 +38,21 @@ try {
   t.eq(s.mode, 'build', 'starts in build');
   t.eq(
     trayOf(s),
-    { ball: 2, plank: 3, box: 4, domino: 6, 'golf-ball': 2, 'ping-pong-ball': 2 },
-    'initial tray (milestone 04 added domino, golf and ping-pong)',
+    {
+      ball: 2,
+      plank: 3,
+      box: 4,
+      domino: 6,
+      'golf-ball': 2,
+      'ping-pong-ball': 2,
+      bumper: 2,
+      funnel: 1,
+      chute: 1,
+    },
+    'initial tray (04 added domino, golf, ping-pong; 05 added bumper, funnel, chute)',
   );
   const traySlots = await page.evaluate('document.querySelectorAll(".tray-card").length');
-  t.eq(traySlots, 6, 'tray bar shows one card per slot');
+  t.eq(traySlots, 9, 'tray bar shows one card per slot');
 
   // Pick a ball (key 1) and place it on the ledge.
   await page.key('Digit1');
@@ -120,6 +130,30 @@ try {
   await page.screenshot(`${SHOTS}/m04-rubber-bounce.png`);
   await page.key('KeyR');
   t.eq((await page.state()).parts, beforeRun, 'materials survive Run -> Reset');
+
+  // Milestone 05 goals: a ball dropped onto the bell rings it and shows WORKS!
+  t.eq(
+    s.goals.map((g) => g.kind),
+    ['bell'],
+    'garage-test has a bell goal',
+  );
+  await page.key('Digit1');
+  await clickBoard(2750, 700);
+  await page.key('Space');
+  await page.advance(2500);
+  s = await page.state();
+  t.eq(s.goals[0].fired, true, 'the bell fired');
+  t.eq(s.works, true, 'works after every goal fired');
+  t.ok(
+    await page.evaluate('document.querySelector(".hud-works")?.hidden === false'),
+    'WORKS! banner shown',
+  );
+  await page.screenshot(`${SHOTS}/m05-works.png`);
+  await page.key('KeyR');
+  t.ok(
+    await page.evaluate('document.querySelector(".hud-works")?.hidden === true'),
+    'banner hidden after Reset',
+  );
 } catch (e) {
   t.failures.push(String(e.stack ?? e));
 } finally {

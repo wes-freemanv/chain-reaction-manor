@@ -2,7 +2,7 @@
 
 ## Status
 
-in-progress
+done (2026-11-30)
 
 ## Objective
 
@@ -55,8 +55,8 @@ It also gains dominoes. This comes first among the user's 2026-11-30 requests ("
 - [x] The same material build run twice gives an identical step-600 hash, and the milestone 01 golden hash is unchanged — test: `tests/determinism/materials.test.ts::material runs are deterministic`, `tests/determinism/golden.test.ts`
 - [x] `swapMaterial` cycles a ball wood → steel → rubber → wood (and back with dir −1), respects a tray-slot allowlist, is refused with `fixedMaterial` for a golf ball, and is locked during Run. A placed part keeps its `mat` through Run → Reset — test: `tests/unit/build-state.test.ts::material swap`
 - [x] In the browser: pick a ball, press Tab twice, and `render_game_to_text()` shows the held `mat: 'rubber'`. Place it, Run, Reset, and the part still has `mat: 'rubber'` — test: `tests/browser/build-run-reset.mjs::material swap`
-- [ ] Each material is distinguishable at a glance (look and tray label) — verified by user playtest
-- [ ] Swapping materials changes how the machine behaves in a way that's visible and fun: ping-pong floats and gets shoved around, golf zips, felt stops things — verified by user playtest
+- [x] Each material is distinguishable at a glance (look and tray label) — verified by user playtest 2026-11-30
+- [x] Swapping materials changes how the machine behaves in a way that's visible and fun: ping-pong floats and gets shoved around, golf zips, felt stops things — verified by user playtest 2026-11-30 ("everything else was good"; ping-pong hit "feels good now" after the fix)
 
 ## Exit condition
 
