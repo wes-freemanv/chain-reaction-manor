@@ -117,3 +117,32 @@ test('tray-slot material allowlist', async () => {
   game.dispatch({ type: 'swapMaterial', dir: 1 });
   assert.equal(mat(), 'ice');
 });
+
+test('surface snap: loose parts settle onto the surface below', async () => {
+  // Playtest 2026-11-30: "the dominoes just fall over because they drop".
+  const { game } = await makeGame();
+  const b = game.build;
+  // Domino (hh 100) held 37 mm above the floor (top at y = 0): it rests on the floor.
+  game.dispatch({ type: 'pick', slot: 3 });
+  game.dispatch({ type: 'cursorMove', x: 500, y: 137 });
+  const g = b.ghost()!;
+  assert.ok(g.y >= 100 && g.y <= 101, `domino rests on the floor (y ${g.y})`);
+  game.dispatch({ type: 'place' });
+  assert.ok(b.parts[0].spec.y >= 100 && b.parts[0].spec.y <= 101, 'placed where the ghost showed');
+
+  // Above the 5° ledge (top surface around y ≈ 1000 at x = -1500), a block settles onto it.
+  game.dispatch({ type: 'pick', slot: 2 });
+  game.dispatch({ type: 'cursorMove', x: -1500, y: 1150 });
+  const onLedge = b.ghost()!;
+  assert.ok(onLedge.y < 1150 && onLedge.y > 1040, `block settles on the ledge (y ${onLedge.y})`);
+  assert.equal(b.ghostValid(), true);
+
+  // Far above anything (beyond the snap range), parts stay where the cursor is, to be dropped.
+  game.dispatch({ type: 'cursorMove', x: 500, y: 1500 });
+  assert.equal(b.ghost()!.y, 1500);
+
+  // Fixed parts (planks) never snap: they can float to make ramps.
+  game.dispatch({ type: 'pick', slot: 1 });
+  game.dispatch({ type: 'cursorMove', x: 500, y: 60 });
+  assert.equal(b.ghost()!.y, 60);
+});

@@ -29,9 +29,10 @@ const box = (id: number, x: number, y: number, rot: number, hw = 100, hh = 10): 
 });
 
 test('grid snap and bypass', () => {
-  assert.deepEqual(snapPosition(1234.6, 49.9, true), { x: 1200, y: 0 });
+  // 10 mm grid (playtest 2026-11-30: "positioning isn't small enough"; was 100 mm).
+  assert.deepEqual(snapPosition(1234.6, 49.9, true), { x: 1230, y: 50 });
   assert.deepEqual(snapPosition(1234.6, 49.9, false), { x: 1235, y: 50 });
-  assert.deepEqual(snapPosition(-50, -149, true), { x: 0, y: -100 });
+  assert.deepEqual(snapPosition(-54, -149, true), { x: -50, y: -150 });
   const p = snapPosition(-0.2, -0.4, false);
   assert.ok(Object.is(p.x, 0) && Object.is(p.y, 0), 'never produces -0');
 });
