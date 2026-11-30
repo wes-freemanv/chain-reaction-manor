@@ -45,17 +45,17 @@ Deliver the first playable slice of the core loop, **Build → Run → Reset →
 
 ## Acceptance criteria
 
-- [ ] The state machine allows Build→Run on `runPause`, Run Playing⇄Paused on `runPause`, and Run→Build on `reset`. Edit actions in Run are rejected and leave state unchanged — test: `tests/unit/game-mode.test.ts::mode transitions and edit lock`
-- [ ] Placement snaps to the 0.1 m grid, and with `toggleSnap` held it keeps the raw position — test: `tests/unit/placement.test.ts::grid snap and bypass`
-- [ ] Rotation changes the degree index by ±15 or ±1 and wraps at 0/360, with no float trig in the path — test: `tests/unit/placement.test.ts::rotation steps wrap`
-- [ ] An overlapping placement is reported invalid and is not added to the part list — test: `tests/unit/placement.test.ts::overlap rejected`
-- [ ] Build → Run → Reset → Run gives the same step-600 hash both times — test: `tests/determinism/reset.test.ts::reset replays identically`
-- [ ] `runEnded` fires once, when every body sleeps or at the 60 s cap — test: `tests/unit/run-end.test.ts::runEnded fires once`
-- [ ] In the browser, a CDP-driven sequence (pick a ball, click to place, pick a plank, place it, press Q twice, Space, `advanceTime(3000)`, R) leaves the part list identical to before Run, and the plank's rotation index is 30 — test: `tests/browser/build-run-reset.mjs`
-- [ ] The tray count decrements on place and increments on delete, and picking a part at 0 is refused — test: `tests/browser/build-run-reset.mjs::tray counts`
-- [ ] Run starts with an arming phase (`RUN_ARMING_TICKS` fixed ticks, no physics steps) while the camera eases to fit the machine, then plays. Space during arming skips it — test: `tests/unit/game-mode.test.ts::mode transitions and edit lock`
-- [ ] After a successful place the hand is empty. An invalid place is refused, emits `placementRefused` and keeps the part in hand. A drag released on an invalid spot springs back to its original position — test: `tests/unit/build-state.test.ts`
-- [ ] The follow camera's target is the speed-weighted centre of moving bodies, holds when nothing moves, and is clamped to board bounds — test: `tests/unit/camera-follow.test.ts`
+- [x] The state machine allows Build→Run on `runPause`, Run Playing⇄Paused on `runPause`, and Run→Build on `reset`. Edit actions in Run are rejected and leave state unchanged — test: `tests/unit/game-mode.test.ts::mode transitions and edit lock`
+- [x] Placement snaps to the 0.1 m grid, and with `toggleSnap` held it keeps the raw position — test: `tests/unit/placement.test.ts::grid snap and bypass`
+- [x] Rotation changes the degree index by ±15 or ±1 and wraps at 0/360, with no float trig in the path — test: `tests/unit/placement.test.ts::rotation steps wrap`
+- [x] An overlapping placement is reported invalid and is not added to the part list — test: `tests/unit/placement.test.ts::overlap rejected`
+- [x] Build → Run → Reset → Run gives the same step-600 hash both times — test: `tests/determinism/reset.test.ts::reset replays identically`
+- [x] `runEnded` fires once, when every body sleeps or at the 60 s cap — test: `tests/unit/run-end.test.ts::runEnded fires once`
+- [x] In the browser, a CDP-driven sequence (pick a ball, click to place, pick a plank, place it, press Q twice, Space, `advanceTime(3000)`, R) leaves the part list identical to before Run, and the plank's rotation index is 30 — test: `tests/browser/build-run-reset.mjs`
+- [x] The tray count decrements on place and increments on delete, and picking a part at 0 is refused — test: `tests/browser/build-run-reset.mjs::tray counts`
+- [x] Run starts with an arming phase (`RUN_ARMING_TICKS` fixed ticks, no physics steps) while the camera eases to fit the machine, then plays. Space during arming skips it — test: `tests/unit/game-mode.test.ts::mode transitions and edit lock`
+- [x] After a successful place the hand is empty. An invalid place is refused, emits `placementRefused` and keeps the part in hand. A drag released on an invalid spot springs back to its original position — test: `tests/unit/build-state.test.ts`
+- [x] The follow camera's target is the speed-weighted centre of moving bodies, holds when nothing moves, and is clamped to board bounds — test: `tests/unit/camera-follow.test.ts`
 - [ ] Placing, rotating and resetting feel snappy and precise with mouse and keyboard, and the valid/invalid tint is readable — verified by user playtest
 - [ ] The camera visibly fits the machine on Run, follows the action during the run, and eases back to the build view on Reset. The refusal shake and the ~80 ms rotation turn read clearly — verified by user playtest
 
@@ -98,3 +98,15 @@ User places a ball on the ledge and a plank as a ramp beneath it using the mouse
 
 - Positions are integer millimetres (set in milestone 01). Grid snap rounds to multiples of 100 mm, and snap-off (Shift) keeps 1 mm resolution. Positions stay integers until `buildWorld` converts them, which keeps part lists exactly serializable for replay codes later.
 - Part IDs are assigned by a monotonic counter in the build state, never derived from time, and deleted IDs are never reused within a build.
+
+### Progress log (2026-11-29)
+
+- Red → green in three commits: core tests (`bd527ca`) → headless core (`bba29b6`), then the browser test (`945c216`) → UI wiring.
+- **Test corrections (setup only, not behavior):**
+  - The overlap-on-rotate test needed Shift held, because with the grid on, y = 30 snapped into the floor.
+  - The browser test now waits for the camera to finish easing back after Reset before clicking.
+  - The follow "clamp" test now uses a near-edge body, because far off-board bodies are deliberately ignored (see below).
+- **Found in live-iterate:**
+  - A ball could roll off the board end and fall forever, and the follow camera chased it below the floor. Fixes: `garage-test` gained end walls, and the follow camera ignores bodies more than 0.5 m off the board (`OFF_BOARD_MARGIN_M`, tested).
+  - The back wall now starts at floor level (no dark shadow band under the floor).
+- **Dev-machine note:** headless software-rendered screenshots were extremely slow during this session (load 9–12 on 2 cores, ~33% CPU steal). The follow-camera visuals are therefore left to the user playtest AC rather than automated screenshots.

@@ -2,7 +2,7 @@
 
 ## Last updated
 
-2026-11-29 by Claude (scaffold + milestone-planning session)
+2026-11-29 by Claude (milestone 02 session)
 
 ## Current phase
 
@@ -10,22 +10,29 @@
 
 ## Current milestone
 
-[01 — Sim core runs deterministically on the 2.5D plane](milestones/01-deterministic-sim-core.md): **in-progress**. 9/10 AC done. Open: the Firefox manual check (user).
+- [02 — Build, run and reset with mouse and keyboard](milestones/02-build-run-reset-mouse-keyboard.md): **in-progress**, 11/13 AC. Open: the two user-playtest ACs (feel, camera).
+- [01](milestones/01-deterministic-sim-core.md): still **in-progress**, 9/10. Open: Firefox manual check (`~/determinism-check.html`).
 
 ## Last action
 
-Implemented milestone 01, with red tests committed first:
-- sfc32 PRNG, generated angle table, integer-mm part specs.
-- ID-ordered `buildWorld` with plane lock, `Sim` with checkpoint snapshots, SHA-256 golden hash (step 1200 = `6c5173a6…`).
-- Render interpolation, dev HUD, R rebuild.
-- ESLint/Prettier with the `sim/` determinism rules. TypeScript went from 7.0 to 6.0.3 (user decision; typescript-eslint needs < 6.1).
+Planned milestone 02 in plan mode, plus a 10-question feel Q&A with the user (decisions recorded in the milestone Notes). Then implemented it red → green:
+- `src/core` (event bus, events, actions) and `src/game` (mode FSM with arming, `BuildState`, headless `Game`).
+- Placement SAT math and the part catalog. Levels `garage-test` (now with end walls) and `domino-run`.
+- Keyboard/mouse input, a camera controller (fit on Run, follow the action, ease back on Reset), the scene rework (ghost tint, shake, rotation tween), the tray bar and the HUD.
+
+Results:
+- `npm test` 27/27.
+- `npm run test:browser` passes.
+- `npm run smoke` passes: boot plus the domino-run golden twice via Run/Reset.
+- The milestone 01 golden hash is unchanged.
 
 Results: Node and headless Chromium 158 match the golden hash. Automated Firefox is blocked by dev-machine RAM. The user chose a manual Firefox check, so `tests/browser/determinism.html` now self-reports ✓/✗.
 
 ## Next step
 
-1. User: copy `~/determinism-check.html` (also at `output/determinism-check.html`) to another device and open it in Firefox; it should show ✓ PASS. The smoothness playtest passed on 2026-11-29.
-2. Then tick the Firefox AC, set milestone 01 to done, and start milestone 02.
+1. User playtest of milestone 02's exit condition and feel (see the milestone's "Exit condition" and the two playtest ACs). Feed any feel tweaks back into the milestone.
+2. User: Firefox check for milestone 01.
+3. Then mark 01 and 02 done and start milestone 03 (gamepad).
 
 ## Blockers
 

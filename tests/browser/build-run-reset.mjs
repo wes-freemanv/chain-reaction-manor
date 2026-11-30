@@ -13,6 +13,23 @@ async function clickBoard(x, y) {
   const p = await page.boardToScreen(x, y);
   await page.click(p.x, p.y);
 }
+/** Wait until the camera has finished easing (e.g. back to the build view after Reset). */
+async function cameraSettled() {
+  let prev = null;
+  for (let i = 0; i < 100; i++) {
+    const c = (await page.state()).camera;
+    if (
+      c.mode === 'manual' &&
+      prev &&
+      Math.abs(c.x - prev.x) < 1e-3 &&
+      Math.abs(c.halfHeight - prev.halfHeight) < 1e-3
+    )
+      return;
+    prev = c;
+    await new Promise((r) => setTimeout(r, 100));
+  }
+  throw new Error('camera never settled');
+}
 const trayOf = (s) => Object.fromEntries(s.tray.map((slot) => [slot.kind, slot.count]));
 
 try {
@@ -55,6 +72,8 @@ try {
   s = await page.state();
   t.eq(s.mode, 'build', 'R returns to build');
   t.eq(s.parts, before, 'every part is back exactly where it was built');
+  await cameraSettled();
+  t.eq((await page.state()).camera.mode, 'manual', 'camera eased back to the build view');
 
   // Tray counts: place the last ball, picking an empty slot is refused, delete gives it back.
   await page.key('Digit1');

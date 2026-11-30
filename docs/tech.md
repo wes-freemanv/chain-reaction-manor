@@ -32,6 +32,7 @@
   - `node --test` for pure-logic unit tests (scoring, replay-code encode/decode, energy accounting, seeded PRNG, level schema).
   - Headless **determinism tests**: run a recorded build for N steps and compare a hash of all body states against a golden hash. Run in Node and in browser.
   - Browser gameplay and visual-regression tests via `scripts/browser-test.mjs` (Chrome DevTools protocol, per `/qa-game`), driven through the `render_game_to_text()` / `advanceTime()` hooks.
+- **Gameplay browser test:** `npm run test:browser` (`tests/browser/build-run-reset.mjs`) drives real CDP mouse/key events through Build → Run → Reset and checks the tray. Needs `npm run dev` running.
 - **Boot smoke test:** `CHROME_PATH=<chrome> npm run smoke` (`scripts/smoke-boot.mjs`, dependency-free CDP client using Node's built-in WebSocket). Needs `npm run dev` running. It fails on any console error, uncaught exception, missing test hooks, or if `advanceTime(1000)` doesn't step 120 sim steps. It writes `output/iterate/boot.png`. On the dev machine (a ChromeOS Linux container with no system Chrome), use Chrome for Testing's headless shell at `~/.cache/chrome-for-testing/chrome-headless-shell-linux64/chrome-headless-shell`.
 - **Linting / formatting:** `npm run lint` (ESLint flat config) and `npm run format` / `format:check` (Prettier). `src/sim/**` bans `Math.random`, every non-exactly-specified `Math.*` function (trig, exp/log/pow, hypot, cbrt), the `**` operator, `Date`, `performance`, `requestAnimationFrame`, `crypto.getRandomValues`/`randomUUID`, and imports of `three` or presentation code. Oxlint was evaluated and rejected because its binary crashes on the dev machine's CPU ("Illegal instruction").
 - **Determinism:**
@@ -67,17 +68,19 @@
 chain-reaction-manor/
   docs/                 # gameplan, tech, ADRs, milestones, backlog, STATE
   src/
-    sim/                # Rapier world, parts, materials, goals, energy, scoring, determinism (no three.js)
-    render/             # Three.js scene, part meshes, post-processing, energy ribbon, VFX
+    core/               # event bus, typed events, semantic input actions (no three.js)
+    game/               # headless game core: mode FSM, build state, Game (no three.js, no DOM)
+    sim/                # Rapier world, parts, placement math, catalog, determinism (no three.js)
+    render/             # Three.js scene, camera controller (fit/follow), camera-math (pure), VFX
     input/              # action mapping: mouse/keyboard + Gamepad API
     audio/              # procedural Web Audio SFX + music
     ui/                 # HUD, parts tray, timeline scrubber, medal screens, menus
-    levels/             # level data (JSON/TS), the Garage world
+    levels/             # level data (TS): garage-test, domino-run fixture, registry (?level=<id>)
     replay/             # build serialization, replay codes
     workers/            # robustness worker
     main.ts
   electron/             # desktop wrapper entry
-  tests/                # node --test unit + determinism + browser tests
+  tests/                # node --test unit + determinism + lint tests; tests/browser/ CDP tests (cdp.mjs driver)
   scripts/              # smoke-boot.mjs (CDP boot smoke test), later browser-test.mjs
   output/               # gitignored QA output (screenshots, state dumps)
 ```

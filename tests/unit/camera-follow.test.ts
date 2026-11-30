@@ -32,8 +32,26 @@ test('follow holds (null) when nothing moves', () => {
 });
 
 test('follow target is clamped to the board', () => {
-  const t = followTarget([{ x: 10, y: -5, vx: 3, vy: 0 }], opts);
+  // Near the edge (within the 0.5 m off-board margin): followed, centre clamped onto the board.
+  const t = followTarget([{ x: 3.3, y: -0.8, vx: 3, vy: 0 }], opts);
   assert.ok(t);
-  assert.ok(t.x <= opts.bounds.maxX && t.y >= opts.bounds.minY);
+  assert.deepEqual([t.x, t.y], [opts.bounds.maxX, opts.bounds.minY]);
   assert.equal(t.halfHeight, opts.minHalfHeight, 'a single body zooms in to the minimum');
+});
+
+test('bodies that left the board are ignored by the follow camera', () => {
+  const t = followTarget(
+    [
+      { x: 1, y: 1, vx: 1, vy: 0 },
+      { x: -4.5, y: -3, vx: 0, vy: -9 }, // fell off the board end
+    ],
+    opts,
+  );
+  assert.ok(t);
+  assert.ok(Math.abs(t.x - 1) < 1e-9 && Math.abs(t.y - 1) < 1e-9, `${t.x}, ${t.y}`);
+  assert.equal(
+    followTarget([{ x: -4.5, y: -3, vx: 0, vy: -9 }], opts),
+    null,
+    'only off-board movement: hold',
+  );
 });

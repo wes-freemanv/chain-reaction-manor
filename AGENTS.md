@@ -54,6 +54,7 @@ Full detail and rationale: `docs/tech.md` → "Architecture (core rules)" and "R
 - **Input abstraction.** Mouse/keyboard and gamepad map to semantic actions. Gameplay code only sees actions.
 - **Constants.** Tuning numbers live in `src/sim/constants.ts` (SCREAMING_SNAKE). No magic numbers in sim logic.
 - **Integer build state.** Part specs use integer millimetres and integer degrees, and rotations come from the generated angle table. No floats or trig in the serializable build.
+- **Headless game core.** `src/game/` (mode FSM, build state, `Game`) has no DOM and no three, so the whole Build → Run → Reset loop is unit-testable in Node. Input produces `Action`s (`src/core/actions.ts`), and `main.ts` routes pan/zoom to the camera and everything else to `Game.dispatch`.
 - **File-per-part.** Each part type is `src/sim/parts/<part>.ts` + `src/render/parts/<part>.ts` + an inventory entry.
 - **`window.render_game_to_text()`** returns a JSON snapshot of game state for agent inspection (dev builds only).
 - **`window.advanceTime(ms)`** steps the sim deterministically by `round(ms / 1000 / SIM_DT)` fixed steps (dev builds only).
@@ -63,6 +64,7 @@ Full detail and rationale: `docs/tech.md` → "Architecture (core rules)" and "R
 - **Dev server:** `npm run dev` (Vite, http://localhost:5173)
 - **Type check:** `npm run typecheck`
 - **Build:** `npm run build` (`tsc && vite build`; the >500 kB chunk warning comes from Rapier's embedded WASM and is expected)
+- **Gameplay browser test:** `npm run test:browser` with the dev server running (Build → Run → Reset via real mouse/keyboard events, tray counts).
 - **Boot smoke test:** `CHROME_PATH=<chrome binary> npm run smoke` with the dev server running. Fails on any console error. On the dev machine, `CHROME_PATH=~/.cache/chrome-for-testing/chrome-headless-shell-linux64/chrome-headless-shell`.
 - **Tests:** `npm test` (`node --test`: unit, Node determinism and lint-rule tests)
 - **Cross-browser determinism:** `npm run test:determinism` (Chromium) / `npm run test:determinism:firefox` with the dev server running. For a manual check in any browser, open `/tests/browser/determinism.html`, which shows ✓/✗ against the golden hash

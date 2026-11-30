@@ -1,104 +1,307 @@
-// Three.js presentation layer. Reads sim state; never mutates it.
+// Three.js presentation layer. Reads build state and sim snapshots; never mutates them.
+// Build mode draws parts from their specs (with an ~80 ms rotation tween, feel decision 6),
+// plus the translucent ghost (feel decision 3) and refusal shake (feel decision 4).
+// Run mode draws bodies interpolated between the last two sim steps.
 import * as THREE from 'three';
 import type { PartSpec } from '../sim/parts.ts';
 import type { BodyState } from '../sim/sim.ts';
 import { BOX_HALF_DEPTH_MM, MM_PER_M } from '../sim/constants.ts';
+import { CameraController } from './camera.ts';
 
-export interface View {
-  /** Draws bodies interpolated between two consecutive sim steps (alpha in [0, 1]). */
-  render(prev: readonly BodyState[], curr: readonly BodyState[], alpha: number): void;
+export interface DrawPart {
+  owner: 'level' | 'player';
+  spec: PartSpec;
+}
+
+export interface BuildFrame {
+  parts: readonly DrawPart[];
+  ghost: PartSpec | null;
+  ghostValid: boolean;
+  /** Part hidden because it is being dragged (the ghost stands in for it). */
+  hiddenId: number | null;
+  hoverId: number | null;
+  selectionId: number | null;
+}
+
+export interface SceneView {
+  readonly canvas: HTMLCanvasElement;
+  readonly camera: CameraController;
+  renderBuild(frame: BuildFrame, dt: number): void;
+  renderRun(
+    parts: readonly DrawPart[],
+    prev: readonly BodyState[],
+    curr: readonly BodyState[],
+    alpha: number,
+    dt: number,
+  ): void;
+  /** Refusal feedback: shake the ghost, or the selected part. */
+  shake(): void;
+  /** Jump every rotation tween to its target (used on Reset: instant snap back). */
+  snapTweens(): void;
+  screenToBoard(clientX: number, clientY: number): { x: number; y: number } | null;
+  boardToScreen(xMm: number, yMm: number): { x: number; y: number };
   dispose(): void;
 }
 
 const COLORS = {
   background: 0x2a1f17,
-  static: 0x8a5a3b,
+  backWall: 0x3b2c20,
+  levelStatic: 0x6b4a32,
+  plank: 0xc8955a,
   box: 0xf1e4c8,
   ball: 0xb8bcc4,
+  ghostOk: 0x4caf50,
+  ghostBad: 0xe53935,
+  hover: 0x2a1a08,
+  selected: 0x5a3a10,
 } as const;
 
+const ROTATE_TWEEN_S = 0.08;
+const SHAKE_S = 0.22;
+const SHAKE_AMPLITUDE_M = 0.014;
+const DEG = Math.PI / 180;
 const m = (mm: number) => mm / MM_PER_M;
 
-function meshFor(spec: PartSpec): THREE.Mesh {
-  const geometry =
-    spec.type === 'ball'
-      ? new THREE.SphereGeometry(m(spec.r), 32, 16)
-      : new THREE.BoxGeometry(m(spec.hw) * 2, m(spec.hh) * 2, m(BOX_HALF_DEPTH_MM) * 2);
-  const material =
-    spec.type === 'ball'
-      ? new THREE.MeshStandardMaterial({ color: COLORS.ball, metalness: 0.8, roughness: 0.3 })
-      : new THREE.MeshStandardMaterial({
-          color: spec.type === 'box' ? COLORS.box : COLORS.static,
-          roughness: 0.8,
-        });
-  const mesh = new THREE.Mesh(geometry, material);
-  mesh.castShadow = true;
-  mesh.receiveShadow = true;
-  return mesh;
+const geometryKey = (s: PartSpec) =>
+  s.type === 'ball' ? `ball:${s.r}` : `${s.type}:${s.hw}x${s.hh}`;
+
+function makeGeometry(s: PartSpec): THREE.BufferGeometry {
+  return s.type === 'ball'
+    ? new THREE.SphereGeometry(m(s.r), 32, 16)
+    : new THREE.BoxGeometry(m(s.hw) * 2, m(s.hh) * 2, m(BOX_HALF_DEPTH_MM) * 2);
 }
 
-export function createView(container: HTMLElement, parts: readonly PartSpec[]): View {
+function colorFor(p: DrawPart): number {
+  if (p.spec.type === 'ball') return COLORS.ball;
+  if (p.spec.type === 'box') return COLORS.box;
+  return p.owner === 'player' ? COLORS.plank : COLORS.levelStatic;
+}
+
+interface Entry {
+  mesh: THREE.Mesh<THREE.BufferGeometry, THREE.MeshStandardMaterial>;
+  key: string;
+  /** Displayed rotation (deg, float) and the tween toward the spec's rotation. */
+  shown: number;
+  from: number;
+  to: number;
+  t: number;
+}
+
+/** Advances a rotation tween toward `targetDeg` along the shortest arc. Returns degrees. */
+function tweenRotation(e: Entry, targetDeg: number, dt: number): number {
+  const wrapped = e.shown + ((((targetDeg - e.shown) % 360) + 540) % 360) - 180;
+  if (Math.abs(wrapped - e.to) > 1e-6) {
+    e.from = e.shown;
+    e.to = wrapped;
+    e.t = 0;
+  }
+  e.t = Math.min(1, e.t + dt / ROTATE_TWEEN_S);
+  const k = 1 - (1 - e.t) ** 3; // ease-out cubic
+  e.shown = e.from + (e.to - e.from) * k;
+  return e.shown;
+}
+
+export function createSceneView(container: HTMLElement): SceneView {
   const renderer = new THREE.WebGLRenderer({ antialias: true });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
   renderer.shadowMap.enabled = true;
   container.appendChild(renderer.domElement);
+  const canvas = renderer.domElement;
 
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(COLORS.background);
-
-  // Fixed side-on camera looking at the board plane (z = 0).
-  const camera = new THREE.PerspectiveCamera(35, 1, 0.1, 100);
-  camera.position.set(0, 0.8, 5.5);
-  camera.lookAt(0, 0.6, 0);
+  const camera = new CameraController();
 
   scene.add(new THREE.HemisphereLight(0xffe8c8, 0x3a2a1e, 1.2));
   const sun = new THREE.DirectionalLight(0xffd9a0, 2);
   sun.position.set(2, 5, 4);
   sun.castShadow = true;
   sun.shadow.mapSize.set(2048, 2048);
-  Object.assign(sun.shadow.camera, { left: -3.5, right: 3.5, top: 3, bottom: -1 });
+  Object.assign(sun.shadow.camera, { left: -4, right: 4, top: 4, bottom: -1 });
   scene.add(sun);
 
-  const meshes = new Map<number, THREE.Mesh>();
-  for (const spec of parts) {
-    const mesh = meshFor(spec);
-    meshes.set(spec.id, mesh);
+  // A dim back wall behind the board gives depth and catches shadows. It starts at floor
+  // level so the floor's own shadow doesn't paint a dark band below the board.
+  const backWall = new THREE.Mesh(
+    new THREE.PlaneGeometry(14, 7),
+    new THREE.MeshStandardMaterial({ color: COLORS.backWall, roughness: 0.95 }),
+  );
+  backWall.position.set(0, 3.5, -0.35); // spans y = 0 .. 7
+  backWall.receiveShadow = true;
+  scene.add(backWall);
+
+  const entries = new Map<number, Entry>();
+  let ghost: Entry | null = null;
+  let shakeLeft = 0;
+  let shakeClock = 0;
+
+  function newEntry(spec: PartSpec, material: THREE.MeshStandardMaterial): Entry {
+    const mesh = new THREE.Mesh(makeGeometry(spec), material);
+    mesh.castShadow = true;
+    mesh.receiveShadow = true;
     scene.add(mesh);
+    return { mesh, key: geometryKey(spec), shown: spec.rot, from: spec.rot, to: spec.rot, t: 1 };
   }
+
+  function disposeEntry(e: Entry): void {
+    scene.remove(e.mesh);
+    e.mesh.geometry.dispose();
+    e.mesh.material.dispose();
+  }
+
+  /** Ensures exactly one mesh per part, with matching geometry. */
+  function sync(parts: readonly DrawPart[]): void {
+    const live = new Set<number>();
+    for (const p of parts) {
+      live.add(p.spec.id);
+      const e = entries.get(p.spec.id);
+      if (e && e.key === geometryKey(p.spec)) continue;
+      if (e) disposeEntry(e);
+      const material = new THREE.MeshStandardMaterial({
+        color: colorFor(p),
+        roughness: p.spec.type === 'ball' ? 0.3 : 0.8,
+        metalness: p.spec.type === 'ball' ? 0.8 : 0,
+      });
+      entries.set(p.spec.id, newEntry(p.spec, material));
+    }
+    for (const [id, e] of entries) {
+      if (!live.has(id)) {
+        disposeEntry(e);
+        entries.delete(id);
+      }
+    }
+  }
+
+  function syncGhost(spec: PartSpec | null, valid: boolean): void {
+    if (!spec) {
+      if (ghost) disposeEntry(ghost);
+      ghost = null;
+      return;
+    }
+    if (!ghost || ghost.key !== geometryKey(spec)) {
+      if (ghost) disposeEntry(ghost);
+      ghost = newEntry(
+        spec,
+        new THREE.MeshStandardMaterial({ transparent: true, opacity: 0.45, depthWrite: false }),
+      );
+      ghost.mesh.castShadow = false;
+    }
+    ghost.mesh.material.color.setHex(valid ? COLORS.ghostOk : COLORS.ghostBad);
+    ghost.mesh.material.emissive.setHex(valid ? 0x0c2a0e : 0x3a0806);
+  }
+
+  const shakeOffset = (dt: number): number => {
+    if (shakeLeft <= 0) return 0;
+    shakeLeft = Math.max(0, shakeLeft - dt);
+    shakeClock += dt;
+    return SHAKE_AMPLITUDE_M * Math.sin(shakeClock * 70) * (shakeLeft / SHAKE_S);
+  };
+
+  const qa = new THREE.Quaternion();
+  const qb = new THREE.Quaternion();
 
   const resize = () => {
     const w = container.clientWidth || window.innerWidth;
     const h = container.clientHeight || window.innerHeight;
     renderer.setSize(w, h, false);
-    camera.aspect = w / h;
-    camera.updateProjectionMatrix();
+    camera.setAspect(w / h);
   };
   resize();
   window.addEventListener('resize', resize);
 
-  const qa = new THREE.Quaternion();
-  const qb = new THREE.Quaternion();
+  const raycaster = new THREE.Raycaster();
+  const boardPlane = new THREE.Plane(new THREE.Vector3(0, 0, 1), 0);
+  const hit = new THREE.Vector3();
+  const ndc = new THREE.Vector2();
+  const projected = new THREE.Vector3();
 
   return {
-    render(prev, curr, alpha) {
+    canvas,
+    camera,
+
+    renderBuild(frame, dt) {
+      sync(frame.parts);
+      syncGhost(frame.ghost, frame.ghostValid);
+      const shake = shakeOffset(dt);
+      for (const p of frame.parts) {
+        const e = entries.get(p.spec.id)!;
+        const hidden = p.spec.id === frame.hiddenId;
+        e.mesh.visible = !hidden;
+        const deg = tweenRotation(e, p.spec.rot, dt);
+        const shakeHere = !frame.ghost && p.spec.id === frame.selectionId ? shake : 0;
+        e.mesh.position.set(m(p.spec.x) + shakeHere, m(p.spec.y), 0);
+        e.mesh.rotation.set(0, 0, deg * DEG);
+        e.mesh.material.emissive.setHex(
+          p.spec.id === frame.selectionId
+            ? COLORS.selected
+            : p.spec.id === frame.hoverId
+              ? COLORS.hover
+              : 0x000000,
+        );
+      }
+      if (ghost && frame.ghost) {
+        const deg = tweenRotation(ghost, frame.ghost.rot, dt);
+        ghost.mesh.position.set(m(frame.ghost.x) + shake, m(frame.ghost.y), 0);
+        ghost.mesh.rotation.set(0, 0, deg * DEG);
+      }
+      camera.update(dt);
+      renderer.render(scene, camera.camera);
+    },
+
+    renderRun(parts, prev, curr, alpha, dt) {
+      sync(parts);
+      syncGhost(null, false);
       for (let i = 0; i < curr.length; i++) {
         const b = curr[i];
         const a = prev[i]?.id === b.id ? prev[i] : b;
-        const mesh = meshes.get(b.id);
-        if (!mesh) continue;
-        mesh.position.set(
-          a.x + (b.x - a.x) * alpha,
-          a.y + (b.y - a.y) * alpha,
-          a.z + (b.z - a.z) * alpha,
-        );
+        const e = entries.get(b.id);
+        if (!e) continue;
+        e.mesh.visible = true;
+        e.mesh.material.emissive.setHex(0x000000);
+        e.mesh.position.set(a.x + (b.x - a.x) * alpha, a.y + (b.y - a.y) * alpha, 0);
         qa.set(a.qx, a.qy, a.qz, a.qw);
         qb.set(b.qx, b.qy, b.qz, b.qw);
-        mesh.quaternion.slerpQuaternions(qa, qb, alpha);
+        e.mesh.quaternion.slerpQuaternions(qa, qb, alpha);
       }
-      renderer.render(scene, camera);
+      camera.update(dt, curr);
+      renderer.render(scene, camera.camera);
     },
+
+    shake() {
+      shakeLeft = SHAKE_S;
+      shakeClock = 0;
+    },
+
+    snapTweens() {
+      for (const e of entries.values()) e.t = 1;
+      // Rotations are re-read from the specs on the next build frame; resetting `shown` to
+      // the run's end pose is unnecessary because entries keep their build-mode angle.
+    },
+
+    screenToBoard(clientX, clientY) {
+      const rect = canvas.getBoundingClientRect();
+      ndc.set(
+        ((clientX - rect.left) / rect.width) * 2 - 1,
+        -((clientY - rect.top) / rect.height) * 2 + 1,
+      );
+      raycaster.setFromCamera(ndc, camera.camera);
+      if (!raycaster.ray.intersectPlane(boardPlane, hit)) return null;
+      return { x: hit.x * MM_PER_M, y: hit.y * MM_PER_M };
+    },
+
+    boardToScreen(xMm, yMm) {
+      const rect = canvas.getBoundingClientRect();
+      projected.set(m(xMm), m(yMm), 0).project(camera.camera);
+      return {
+        x: rect.left + ((projected.x + 1) / 2) * rect.width,
+        y: rect.top + ((1 - projected.y) / 2) * rect.height,
+      };
+    },
+
     dispose() {
       window.removeEventListener('resize', resize);
+      for (const e of entries.values()) disposeEntry(e);
+      if (ghost) disposeEntry(ghost);
       renderer.dispose();
     },
   };

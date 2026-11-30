@@ -1,104 +1,216 @@
+// Entry point: wires the headless Game to input, rendering and UI.
 import './style.css';
 import { initRapier } from './sim/physics.ts';
-import { createSim } from './sim/sim.ts';
 import { checkpointHashes } from './sim/hash.ts';
 import type { BodyState } from './sim/sim.ts';
-import { DOMINO_RUN } from './sim/fixtures/domino-run.ts';
-import { SIM_DT, MAX_STEPS_PER_FRAME } from './sim/constants.ts';
-import { createView } from './render/scene.ts';
+import type { PartSpec } from './sim/parts.ts';
+import { MAX_STEPS_PER_FRAME, MM_PER_M, SIM_DT } from './sim/constants.ts';
+import { EventBus } from './core/event-bus.ts';
+import type { GameEvents } from './core/events.ts';
+import type { Action } from './core/actions.ts';
+import { Game } from './game/game.ts';
+import { DEFAULT_LEVEL_ID, LEVELS } from './levels/index.ts';
+import { createSceneView, type DrawPart } from './render/scene.ts';
+import { attachKeyboardMouse } from './input/keyboard-mouse.ts';
+import { createTray } from './ui/tray.ts';
+import { createHud } from './ui/hud.ts';
 
 declare global {
   interface Window {
     render_game_to_text?: () => string;
     advanceTime?: (ms: number) => void;
+    boardToScreen?: (xMm: number, yMm: number) => { x: number; y: number };
   }
 }
 
-const CHECKPOINTS = [120, 600, 1200];
+/** Static level parts wider than this are scenery (floors), not machine, for the Run fit. */
+const FIT_IGNORE_HALF_WIDTH_MM = 2000;
+
+/** Bounding box (mm) of the machine, for the camera fit on Run (feel decision 7). */
+function machineBox(parts: readonly PartSpec[]) {
+  let minX = Infinity;
+  let maxX = -Infinity;
+  let minY = Infinity;
+  let maxY = -Infinity;
+  for (const p of parts) {
+    if (p.type === 'static-box' && p.hw > FIT_IGNORE_HALF_WIDTH_MM) continue;
+    const r = p.type === 'ball' ? p.r : Math.max(p.hw, p.hh);
+    minX = Math.min(minX, p.x - r);
+    maxX = Math.max(maxX, p.x + r);
+    minY = Math.min(minY, p.y - r);
+    maxY = Math.max(maxY, p.y + r);
+  }
+  return Number.isFinite(minX)
+    ? { minX, maxX, minY, maxY }
+    : { minX: -1500, maxX: 1500, minY: 0, maxY: 1500 };
+}
 
 async function boot() {
   const container = document.querySelector<HTMLElement>('#app');
   if (!container) throw new Error('#app container missing');
+  const levelId = new URLSearchParams(location.search).get('level') ?? DEFAULT_LEVEL_ID;
+  const level = LEVELS[levelId] ?? LEVELS[DEFAULT_LEVEL_ID];
 
   const R = await initRapier();
-  const sim = createSim(R, DOMINO_RUN, { checkpoints: CHECKPOINTS });
-  const view = createView(container, DOMINO_RUN);
+  const bus = new EventBus<GameEvents>();
+  const game = new Game(R, level, bus);
+  const view = createSceneView(container);
+  const ui = document.createElement('div');
+  ui.className = 'ui';
+  container.appendChild(ui);
 
-  // Interpolation buffers: body states after the previous and the latest sim step.
-  let prev: BodyState[] = sim.readBodies();
-  let curr: BodyState[] = prev;
+  const dispatch = (a: Action) => {
+    if (a.type === 'pan') view.camera.pan(a.dx, a.dy);
+    else if (a.type === 'zoom') view.camera.zoom(a.delta);
+    else game.dispatch(a);
+  };
+  const tray = createTray(ui, level.tray, (slot) => dispatch({ type: 'pick', slot }));
+  createHud(ui, bus, level.name);
+  const input = attachKeyboardMouse({
+    target: view.canvas,
+    screenToBoard: view.screenToBoard,
+    emit: dispatch,
+  });
+  const fixtureHud =
+    import.meta.env.DEV && level.golden
+      ? (await import('./dev/fixture-hud.ts')).createFixtureHud(container, level.golden)
+      : null;
+
+  // Run-time render state: interpolation buffers and checkpoint hashes of the current run.
+  let prev: BodyState[] = [];
+  let curr: BodyState[] = [];
   let hashes: Record<string, string> = {};
-  let generation = 0;
+  let runGeneration = 0;
 
-  const step = () => {
-    sim.step();
+  const drawParts = (): DrawPart[] => [
+    ...level.parts.map((spec) => ({ owner: 'level' as const, spec })),
+    ...game.build.parts.map((p) => ({ owner: 'player' as const, spec: p.spec })),
+  ];
+
+  bus.on('runArming', () => view.camera.beginRun(machineBox(game.build.allParts())));
+  bus.on('runStarted', () => {
+    prev = curr = game.sim?.readBodies() ?? [];
+    view.camera.startFollow();
+  });
+  bus.on('modeChanged', ({ mode }) => {
+    if (mode !== 'build') return;
+    runGeneration += 1;
+    hashes = {};
+    prev = curr = [];
+    view.snapTweens(); // parts snap straight back (feel decision 8)
+    view.camera.endRun();
+  });
+  bus.on('placementRefused', ({ reason }) => {
+    if (reason === 'trayEmpty') tray.shake();
+    else view.shake();
+  });
+
+  /** One fixed tick: advances arming or the sim, and records snapshots for hashing. */
+  const tick = () => {
+    const before = game.sim?.stepCount ?? 0;
+    game.tick();
+    const sim = game.sim;
+    if (!sim || sim.stepCount === before) return;
     prev = curr;
     curr = sim.readBodies();
     if (sim.snapshots.has(sim.stepCount)) {
-      const gen = generation;
+      const gen = runGeneration;
       void checkpointHashes(sim).then((h) => {
-        if (gen === generation) hashes = h;
+        if (gen === runGeneration) hashes = h;
       });
     }
   };
 
-  const rebuild = () => {
-    generation += 1;
-    sim.rebuild();
-    prev = curr = sim.readBodies();
-    hashes = {};
-    acc = 0;
+  const render = (alpha: number, dt: number) => {
+    const b = game.build;
+    if (game.mode.kind === 'build') {
+      view.renderBuild(
+        {
+          parts: drawParts(),
+          ghost: b.ghost(),
+          ghostValid: b.ghostValid(),
+          hiddenId: b.holding?.mode === 'move' ? b.holding.id : null,
+          hoverId: b.hover,
+          selectionId: b.selection,
+        },
+        dt,
+      );
+      view.canvas.style.cursor =
+        b.holding?.mode === 'new'
+          ? 'crosshair'
+          : b.holding
+            ? 'grabbing'
+            : b.hover
+              ? 'grab'
+              : 'default';
+    } else {
+      view.renderRun(drawParts(), prev, curr, alpha, dt);
+      view.canvas.style.cursor = 'default';
+    }
+    tray.update(b.traySlots(), b.holding?.mode === 'new' ? b.holding.kind : null);
+    fixtureHud?.update(game.sim?.stepCount ?? 0, hashes);
   };
 
-  const hud = import.meta.env.DEV
-    ? (await import('./dev/fixture-hud.ts')).createFixtureHud(container)
-    : null;
-
-  // Fixed-step accumulator loop: sim at 120 Hz, render interpolated at display rate.
+  // Fixed-step accumulator loop: game ticks at 120 Hz, rendering at display rate.
   let acc = 0;
   let last = performance.now();
   const frame = (now: number) => {
-    acc += Math.min((now - last) / 1000, MAX_STEPS_PER_FRAME * SIM_DT);
+    const dt = Math.min((now - last) / 1000, MAX_STEPS_PER_FRAME * SIM_DT);
     last = now;
+    acc += dt;
+    input.update(dt);
     while (acc >= SIM_DT) {
-      step();
+      tick();
       acc -= SIM_DT;
     }
-    view.render(prev, curr, acc / SIM_DT);
-    hud?.update(sim.stepCount, hashes);
+    render(acc / SIM_DT, dt);
     requestAnimationFrame(frame);
   };
   requestAnimationFrame(frame);
 
   if (import.meta.env.DEV) {
-    window.addEventListener('keydown', (e) => {
-      if (e.code === 'KeyR' && !e.repeat) rebuild();
-    });
     const round = (v: number) => Math.round(v * 10000) / 10000;
-    window.render_game_to_text = () =>
-      JSON.stringify({
-        mode: 'fixture',
-        fixture: 'domino-run',
-        rapierVersion: R.version(),
-        simStep: sim.stepCount,
-        simTime: round(sim.stepCount * SIM_DT),
+    window.render_game_to_text = () => {
+      const b = game.build;
+      const ghost = b.ghost();
+      return JSON.stringify({
+        level: level.id,
+        mode: game.mode.kind,
+        sub: game.mode.kind === 'run' ? game.mode.sub : null,
+        simStep: game.sim?.stepCount ?? 0,
+        ended: game.ended,
         hashes,
+        parts: b.parts.map((p) => ({
+          id: p.spec.id,
+          kind: p.kind,
+          x: p.spec.x,
+          y: p.spec.y,
+          rot: p.spec.rot,
+        })),
+        holding: b.holding
+          ? { mode: b.holding.mode, kind: b.holding.kind, ...ghost, valid: b.ghostValid() }
+          : null,
+        selection: b.selection,
+        hover: b.hover,
+        snap: b.snap,
+        tray: b.traySlots(),
+        camera: {
+          mode: view.camera.mode,
+          x: round(view.camera.view.x),
+          y: round(view.camera.view.y),
+          halfHeight: round(view.camera.view.halfHeight),
+        },
         bodies: curr
-          .filter((b) => b.dynamic)
-          .map((b) => ({
-            id: b.id,
-            type: b.type,
-            x: round(b.x),
-            y: round(b.y),
-            z: b.z,
-            rotDeg: round((2 * Math.atan2(b.qz, b.qw) * 180) / Math.PI),
-          })),
+          .filter((s) => s.dynamic)
+          .map((s) => ({ id: s.id, x: round(s.x * MM_PER_M), y: round(s.y * MM_PER_M) })),
       });
-    window.advanceTime = (ms: number) => {
-      const steps = Math.round(ms / 1000 / SIM_DT);
-      for (let i = 0; i < steps; i++) step();
-      view.render(prev, curr, 1);
     };
+    window.advanceTime = (ms: number) => {
+      const ticks = Math.round(ms / 1000 / SIM_DT);
+      for (let i = 0; i < ticks; i++) tick();
+      render(1, ms / 1000);
+    };
+    window.boardToScreen = (x, y) => view.boardToScreen(x, y);
   }
 }
 

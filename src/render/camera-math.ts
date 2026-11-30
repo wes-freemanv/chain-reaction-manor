@@ -30,6 +30,19 @@ export interface CameraTarget {
 
 const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
 
+/** Bodies further than this outside the camera bounds have left the board (fell off): ignored. */
+export const OFF_BOARD_MARGIN_M = 0.5;
+
+function onBoard(b: FollowBody, o: FollowOptions): boolean {
+  const m = OFF_BOARD_MARGIN_M;
+  return (
+    b.x >= o.bounds.minX - m &&
+    b.x <= o.bounds.maxX + m &&
+    b.y >= o.bounds.minY - m &&
+    b.y <= o.bounds.maxY + m
+  );
+}
+
 /** Frames an axis-aligned box (with padding) and clamps it to the options. */
 export function frameBox(
   minX: number,
@@ -51,7 +64,8 @@ export function frameBox(
 
 /**
  * Follow-the-action target (feel decision 9): centre = speed-weighted mean of moving bodies,
- * zoom = fit their bounding box. Returns null when nothing moves, meaning "hold".
+ * zoom = fit their bounding box. Bodies that left the board are ignored. Returns null when
+ * nothing (on the board) moves, meaning "hold".
  */
 export function followTarget(bodies: readonly FollowBody[], o: FollowOptions): CameraTarget | null {
   let wSum = 0;
@@ -63,7 +77,7 @@ export function followTarget(bodies: readonly FollowBody[], o: FollowOptions): C
   let maxY = -Infinity;
   for (const b of bodies) {
     const speed = Math.hypot(b.vx, b.vy);
-    if (speed < o.minSpeed) continue;
+    if (speed < o.minSpeed || !onBoard(b, o)) continue;
     wSum += speed;
     cx += b.x * speed;
     cy += b.y * speed;
