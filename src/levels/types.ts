@@ -16,6 +16,8 @@ export interface LevelDef {
   parts: readonly PartSpec[];
   /** Tray contents in hotkey order (slot 0 = key 1). */
   tray: readonly TraySlot[];
+  /** The level editor's own level (milestone 06): unlimited tray, resize enabled. */
+  editor?: boolean;
   /** Golden checkpoint hashes, for fixture levels whose runs are pinned by tests. */
   golden?: Readonly<Record<string, string>>;
 }

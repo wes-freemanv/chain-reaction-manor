@@ -57,7 +57,14 @@ export function attachKeyboardMouse(deps: KeyboardMouseDeps): KeyboardMouse {
   };
   const onContextMenu = (e: Event) => e.preventDefault();
 
+  /** Typing into a form field (the editor panel) is never a game action. */
+  const typing = (e: KeyboardEvent) =>
+    e.target instanceof HTMLInputElement ||
+    e.target instanceof HTMLTextAreaElement ||
+    e.target instanceof HTMLSelectElement;
+
   const onKeyDown = (e: KeyboardEvent) => {
+    if (typing(e)) return;
     const code = e.code;
     if (code === 'ShiftLeft' || code === 'ShiftRight') {
       emit({ type: 'toggleSnap', held: true });
@@ -94,6 +101,15 @@ export function attachKeyboardMouse(deps: KeyboardMouseDeps): KeyboardMouse {
       case 'Tab':
         e.preventDefault(); // keep focus on the game
         emit({ type: 'swapMaterial', dir: e.shiftKey ? -1 : 1 });
+        break;
+      case 'BracketLeft':
+      case 'BracketRight':
+        // Editor: resize the selected plank; Shift picks height instead of width.
+        emit({
+          type: 'resize',
+          axis: e.shiftKey ? 'h' : 'w',
+          dir: code === 'BracketRight' ? 1 : -1,
+        });
         break;
       case 'Escape':
         emit({ type: 'cancel' });

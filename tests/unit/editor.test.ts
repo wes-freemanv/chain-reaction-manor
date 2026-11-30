@@ -41,7 +41,7 @@ test('resize', async () => {
     name: 't',
     parts: [
       { id: 1, type: 'static-box', x: 0, y: 500, rot: 0, hw: 400, hh: 15, mat: 'wood' },
-      { id: 2, type: 'static-box', x: 420, y: 500, rot: 0, hw: 10, hh: 300, mat: 'wood' },
+      { id: 2, type: 'static-box', x: 410, y: 500, rot: 0, hw: 10, hh: 300, mat: 'wood' }, // touches the plank's right end
       { id: 3, type: 'ball', x: -1000, y: 100, rot: 0, r: 40, mat: 'wood' },
     ],
     tray: [],

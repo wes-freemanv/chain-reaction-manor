@@ -18,6 +18,8 @@ export type Action =
   | { type: 'toggleSnap'; held: boolean }
   /** Tab / Shift+Tab / right-click: cycle the held or selected part's material. */
   | { type: 'swapMaterial'; dir: 1 | -1 }
+  /** Editor only: [ / ] change a fixed plank's width (axis w) or, with Shift, height (h). */
+  | { type: 'resize'; axis: 'w' | 'h'; dir: 1 | -1 }
   | { type: 'delete' }
   | { type: 'runPause' }
   | { type: 'reset' }

@@ -31,6 +31,7 @@ test('round trip', () => {
 
 test('validation', () => {
   const base = JSON.parse(serializeLevel(EVERY_TYPE));
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- tests deliberately corrupt the level
   const bad = (mutate: (l: any) => void, expect: RegExp) => {
     const l = structuredClone(base);
     mutate(l);

@@ -35,7 +35,10 @@ export function createHud(
     nav.className = 'hud-levels';
     for (const l of levels) {
       const a = document.createElement('a');
-      a.href = `#${l.id}`;
+      // Query-style URLs (dev) use query links, since ?level beats the hash; hosted builds
+      // only keep the hash.
+      const target = l.id === 'editor' ? 'editor' : `level=${encodeURIComponent(l.id)}`;
+      a.href = location.search ? `?${target}` : `#${l.id}`;
       a.textContent = l.name;
       a.tabIndex = -1;
       if (l.current) a.setAttribute('aria-current', 'page');

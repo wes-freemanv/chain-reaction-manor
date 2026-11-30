@@ -52,13 +52,14 @@ A dev level builder (`?editor`, or `#editor` on hosted builds) so the user and C
 
 ## Acceptance criteria
 
-- [ ] `serializeLevel` → `parseLevel` round-trips `garage-test`, `material-lab` and a level holding every part type (with materials and a density override) exactly — test: `tests/unit/level-io.test.ts::round trip`
-- [ ] Invalid levels are rejected with a readable error naming the problem: bad level id, duplicate or out-of-range part id, non-integer field, unknown type, missing size field, unknown material, unknown tray kind, a tray material the kind can't use — test: `tests/unit/level-io.test.ts::validation`
-- [ ] Every committed `src/levels/*.level.json` parses — test: `tests/unit/level-io.test.ts::committed level files parse`
-- [ ] `kindOf` maps every catalog part (and any static box) back to its kind. An editor loaded with a level and exported again gives the same level, with parts renumbered 1..n in ID order — test: `tests/unit/editor.test.ts::load and export round trip`
-- [ ] Resize changes a plank's width/height in 10 mm steps, is refused when it would overlap, and does nothing to loose parts — test: `tests/unit/editor.test.ts::resize`
-- [ ] Goals placed in the editor count for Works on a test run — test: `tests/unit/editor.test.ts::editor goals count`
-- [ ] In the browser: open `?editor`, place a plank, a ball and a bell, set a tray, and Save. The file appears in `src/levels/`, and `?level=<id>` loads it with the same parts and tray, playable through Run → Reset. Typing in the id field doesn't trigger game keys — test: `tests/browser/editor.mjs`
+- [x] `serializeLevel` → `parseLevel` round-trips `garage-test`, `material-lab` and a level holding every part type (with materials and a density override) exactly — test: `tests/unit/level-io.test.ts::round trip`
+- [x] Invalid levels are rejected with a readable error naming the problem: bad level id, duplicate or out-of-range part id, non-integer field, unknown type, missing size field, unknown material, unknown tray kind, a tray material the kind can't use — test: `tests/unit/level-io.test.ts::validation`
+- [x] Every committed `src/levels/*.level.json` parses — test: `tests/unit/level-io.test.ts::committed level files parse`
+- [x] Authored levels stay solvable: `first-bell` gives no Works with nothing placed, and Works with a known two-plank solution — test: `tests/determinism/levels.test.ts`
+- [x] `kindOf` maps every catalog part (and any static box) back to its kind. An editor loaded with a level and exported again gives the same level, with parts renumbered 1..n in ID order — test: `tests/unit/editor.test.ts::load and export round trip`
+- [x] Resize changes a plank's width/height in 10 mm steps, is refused when it would overlap, and does nothing to loose parts — test: `tests/unit/editor.test.ts::resize`
+- [x] Goals placed in the editor count for Works on a test run — test: `tests/unit/editor.test.ts::editor goals count`
+- [x] In the browser: open `?editor`, place a plank, a ball and a bell, set a tray, and Save. The file appears in `src/levels/`, and `?level=<id>` loads it with the same parts and tray, playable through Run → Reset. Typing in the id field doesn't trigger game keys — test: `tests/browser/editor.mjs`
 - [ ] Authoring a level feels quick, and the saved file is easy to read and hand-edit — verified by user playtest
 
 ## Exit condition
@@ -75,3 +76,20 @@ User opens `?editor`, builds a small level with a bell goal and a 3-part tray, a
 
 - **Level files are the vibecoding surface:** keep the format human-readable and stable. Changing it needs a migration note here.
 - Level-part IDs stay 1..999 (player parts start at 1000), so an exported level has at most 999 parts.
+
+### Progress log (2026-11-30)
+
+- Red (`test(m06)` commit) → green.
+  - 62/62 Node tests, `test:browser` (now both the build-run-reset and editor tests), smoke, and the Chromium golden all pass; the **golden hash is unchanged**.
+  - Merged in first: another Claude session's milestone 05 commits (balsa dominoes with a `density` override, and the bell ding). The level format carries `density`.
+- **Editor layout:** the panel gets its own column (`body.editor`) and the board uses the rest. The first version overlaid the board and covered its right side, so the bell couldn't be placed there. The panel shows Save and Copy above the tray table, so they stay on screen. The editor tray shows ∞.
+- **Routing:**
+  - `?editor` opens a blank level (floor + end walls), and `?editor&level=<id>` / `#editor=<id>` opens an existing level.
+  - HUD links use query form when the page has a query (dev), because `?level` beats the hash.
+  - Save rewrites the URL to `?editor&level=<id>`, so Vite's reload after the new file lands reopens the same level.
+- **Save endpoint** (`vite.config.ts`, dev only): it validates with `parseLevel` and refuses bad ids (e.g. `Bad/../x` → 400), so it can only write `src/levels/<id>.level.json`.
+- **`first-bell` "Ring the bell"** was authored in the editor via real mouse and keyboard input:
+  - a steel ball on a high shelf, a 500 mm wall mid-floor, and the bell by the right wall
+  - player tray: 2 planks (wood/steel/ice), 4 dominoes, 1 bumper
+  - Checked headlessly: nothing placed → the ball stops at the wall; one plank → miss; two shallow planks → rings (two different layouts work). Locked in by `tests/determinism/levels.test.ts`.
+- **Screenshots:** `output/iterate/m06-*.png`.

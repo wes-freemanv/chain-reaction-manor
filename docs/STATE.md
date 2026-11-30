@@ -10,7 +10,7 @@
 
 ## Current milestone
 
-- [06 — Dev level builder](milestones/06-dev-level-builder.md): **in-progress** (branch `m06-dev-level-builder`).
+- [06 — Dev level builder](milestones/06-dev-level-builder.md): **in-progress**, 8/9 AC (branch `m06-dev-level-builder`, PR open). Open: the user playtest (authoring feels quick, the file is easy to read and hand-edit).
 - [05 — Fun parts and goals](milestones/05-fun-parts-and-goals.md): **done** (playtest passed 2026-11-30, friction and positioning confirmed). Merged to `main` (PR 4).
 - [04](milestones/04-materials-and-ball-family.md): **done** (playtest passed 2026-11-30; ping-pong hit tuned to quadratic drag).
 - [01](milestones/01-deterministic-sim-core.md): still **in-progress**, 9/10. Open: the manual Firefox check (`tests/browser/determinism.html` self-reports ✓/✗).
@@ -19,6 +19,12 @@
 
 ## Last action
 
+- **Milestone 06 (red → green):**
+  - level file format with validation (`src/levels/level-io.ts`)
+  - `*.level.json` loader
+  - editor mode (`?editor`): every part kind including goals, plank resize with `[` / `]`, and a side panel with id, name, player tray, Save, Copy and Load
+  - dev-only save endpoint (`vite.config.ts`)
+  - the first authored level, `first-bell` ("Ring the bell"), with a solvability test
 - **Bell ding (user request):** `goalHit` now carries the strike speed, and `src/audio/` plays a procedural brass-bell ding, louder, longer and brighter for harder hits (`BELL_LOUD_MPS` = 3 m/s is full volume). Dev hook `window.sfx_log()`. Milestone 05 closed after the user's playtest. The `add-audio` skill could not be installed in this container (blocked); the ding follows the gameplan's audio direction instead.
 
 - **Playtest 2 fix:** a golf ball didn't tip a domino (280 g domino, 46 g ball hitting 21 mm up; it needed ~2 m/s). Parts can now carry an integer `density` override; dominoes use `DOMINO_DENSITY` = 160 (balsa), so a golf ball at 1 m/s tips one. Golden hash unchanged. Hosted playtest page republished. This session could not push to GitHub: the commit was handed to the user as a patch.
@@ -52,6 +58,8 @@ Earlier this session:
   - The `material-lab` level.
 
 ## Next step
+
+0. **User playtest** of milestone 06: run `npm run dev`, open `?editor`, build a small level with a bell and a 3-part tray, Save, then play `?level=<id>`. Then ask Claude to tweak the saved file by hand.
 
 0. User: listen to the ding on the hosted page; tune `BELL_*` in `src/audio/bell.ts` if needed. Merge PR 4 (milestone 05) to `main`.
 

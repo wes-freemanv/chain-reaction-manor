@@ -93,6 +93,9 @@ export class Game {
       case 'swapMaterial':
         result = b.swapMaterial(action.dir);
         break;
+      case 'resize':
+        result = b.resize(action.axis, action.dir);
+        break;
       case 'rotateCoarse':
         result = b.rotate(action.dir * ROTATE_COARSE_DEG);
         break;
@@ -104,7 +107,10 @@ export class Game {
       this.bus.emit('buildChanged', {});
       return true;
     }
-    if (result.reason !== 'nothingSelected')
+    if (
+      result.reason !== 'nothingSelected' &&
+      !(result.reason === 'notResizable' && !this.level.editor)
+    )
       this.bus.emit('placementRefused', { reason: result.reason });
     return false;
   }
@@ -136,7 +142,9 @@ export class Game {
 
   /** Goal part IDs of this level (ascending). */
   goalIds(): number[] {
-    return this.level.parts
+    // Level goals, plus goals placed in the level editor (milestone 06).
+    return this.build
+      .allParts()
       .filter((p) => p.type === 'bell' || p.type === 'cup')
       .map((p) => p.id)
       .sort((a, b) => a - b);

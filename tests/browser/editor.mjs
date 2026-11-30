@@ -57,12 +57,13 @@ try {
   await clickEl('.tray-card[data-kind="bell"]');
   await clickBoard(600, 400);
   s = await page.state();
+  // A blank level starts with a floor and two end walls (three planks).
   t.eq(
     s.parts.map((p) => p.kind),
-    ['plank', 'ball', 'bell'],
-    'plank, ball and bell placed',
+    ['plank', 'plank', 'plank', 'plank', 'ball', 'bell'],
+    'starter floor and walls, then plank, ball and bell placed',
   );
-  t.eq(s.parts[0].hw, 405, '] widened the plank by 10 mm');
+  t.eq(s.parts[3].hw, 405, '] widened the plank by 10 mm');
 
   // Tray: 3 balls for the player.
   await setValue('#editor-tray-count-ball', 3);
@@ -75,14 +76,18 @@ try {
   await page.key('KeyR');
   await clickEl('#editor-save');
   for (let i = 0; i < 50 && !existsSync(FILE); i++) await sleep(100);
-  t.ok(existsSync(FILE), 'Save wrote the level file into src/levels/');
+  t.ok(
+    existsSync(FILE),
+    `Save wrote the level file into src/levels/ (status: ${await page.evaluate('document.querySelector("#editor-status").textContent')})`,
+  );
   const saved = existsSync(FILE) ? JSON.parse(readFileSync(FILE, 'utf8')) : null;
   t.eq(saved?.id, ID, 'saved id');
   t.eq(
     saved?.parts.map((p) => p.type),
-    ['static-box', 'ball', 'bell'],
-    'saved parts, renumbered in order',
+    ['static-box', 'static-box', 'static-box', 'static-box', 'ball', 'bell'],
+    'saved parts, in order',
   );
+  t.eq(saved?.parts.map((p) => p.id).join(), '1,2,3,4,5,6', 'parts renumbered 1..n');
   t.eq(saved?.tray.find((s) => s.kind === 'ball')?.count, 3, 'saved tray count');
 
   // Play it.
@@ -90,7 +95,7 @@ try {
   await page.goto(`${base}?level=${ID}`);
   s = await page.state();
   t.eq(s.level, ID, 'the saved level loads by id');
-  t.eq(s.levelParts, 3, 'with its three parts');
+  t.eq(s.levelParts, 6, 'with its six parts');
   t.eq(s.tray.find((x) => x.kind === 'ball')?.count, 3, 'and its tray');
   await page.key('Space');
   await page.advance(2000);
