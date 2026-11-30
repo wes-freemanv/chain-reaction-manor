@@ -27,7 +27,9 @@ export const PRIMITIVE_MATERIALS = {
  * the like-on-like target (selfFriction/selfRestitution). Written as literals: `**` is banned
  * in sim/. density is effective kg/m^3. rolling is the velocity decay rate (1/s) applied to a
  * ball while it touches a surface of this material (Rapier has no rolling resistance).
- * linearDamping is air drag (1/s). shellArealDensity > 0 marks a hollow ball (kg/m^2).
+ * linearDamping is linear air drag (1/s). airDrag is quadratic air drag, c in a = -c |v| v
+ * (1/m, = rho Cd A / 2m): gentle at low speed, realistic at high speed. shellArealDensity > 0
+ * marks a hollow ball (kg/m^2).
  */
 export const MATERIAL_TABLE = {
   wood: {
@@ -40,6 +42,7 @@ export const MATERIAL_TABLE = {
     rolling: 0.3,
     linearDamping: 0,
     shellArealDensity: 0,
+    airDrag: 0,
   },
   steel: {
     label: 'Steel',
@@ -51,6 +54,7 @@ export const MATERIAL_TABLE = {
     rolling: 0.08,
     linearDamping: 0,
     shellArealDensity: 0,
+    airDrag: 0,
   },
   rubber: {
     label: 'Rubber',
@@ -62,6 +66,7 @@ export const MATERIAL_TABLE = {
     rolling: 0.6,
     linearDamping: 0,
     shellArealDensity: 0,
+    airDrag: 0,
   },
   ice: {
     label: 'Ice',
@@ -73,6 +78,7 @@ export const MATERIAL_TABLE = {
     rolling: 0.02,
     linearDamping: 0,
     shellArealDensity: 0,
+    airDrag: 0,
   },
   felt: {
     label: 'Felt',
@@ -84,6 +90,7 @@ export const MATERIAL_TABLE = {
     rolling: 3.0,
     linearDamping: 0,
     shellArealDensity: 0,
+    airDrag: 0,
   },
   golf: {
     label: 'Golf',
@@ -95,6 +102,7 @@ export const MATERIAL_TABLE = {
     rolling: 0.15,
     linearDamping: 0.02,
     shellArealDensity: 0,
+    airDrag: 0,
   },
   celluloid: {
     label: 'Ping-pong',
@@ -103,9 +111,11 @@ export const MATERIAL_TABLE = {
     restitution: 0.92195,
     selfFriction: 0.4,
     selfRestitution: 0.85,
-    rolling: 0.3,
-    linearDamping: 1.1,
+    rolling: 0.03,
+    linearDamping: 0,
     shellArealDensity: 0.53715, // 2.7 g at r = 20 mm
+    // rho 1.2 kg/m^3, Cd 0.5, A = pi (0.02 m)^2, m = 2.7 g -> 0.1396 1/m (terminal ~8.4 m/s).
+    airDrag: 0.1396,
   },
 } as const;
 /** A ball counts as touching a surface (for rolling resistance) within this gap, m. */
