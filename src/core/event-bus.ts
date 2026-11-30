@@ -1,8 +1,18 @@
+// Typed synchronous pub/sub (tech.md rule 9). Modules communicate through events instead of
+// importing each other. Handlers run in subscription order, synchronously, inside emit().
 export class EventBus<E extends Record<string, unknown>> {
-  on<K extends keyof E>(_name: K, _fn: (payload: E[K]) => void): () => void {
-    throw new Error('not implemented');
+  private handlers = new Map<keyof E, Set<(payload: never) => void>>();
+
+  on<K extends keyof E>(name: K, fn: (payload: E[K]) => void): () => void {
+    let set = this.handlers.get(name);
+    if (!set) this.handlers.set(name, (set = new Set()));
+    set.add(fn as (payload: never) => void);
+    return () => set.delete(fn as (payload: never) => void);
   }
-  emit<K extends keyof E>(_name: K, _payload: E[K]): void {
-    throw new Error('not implemented');
+
+  emit<K extends keyof E>(name: K, payload: E[K]): void {
+    const set = this.handlers.get(name);
+    if (!set) return;
+    for (const fn of [...set]) (fn as (p: E[K]) => void)(payload);
   }
 }

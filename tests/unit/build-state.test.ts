@@ -51,6 +51,7 @@ test('drag released on an invalid spot springs back (feel 5)', async () => {
 
 test('rotating a selected part that would overlap is refused', async () => {
   const { game } = await makeGame();
+  game.dispatch({ type: 'toggleSnap', held: true }); // Shift: free placement, 1 mm resolution
   placeAt(game, 1, 0, 30); // flat plank just above the floor (plank half-height 15)
   assert.equal(game.build.parts.length, 1);
   assert.equal(game.dispatch({ type: 'rotateCoarse', dir: 1 }), false, 'would dig into floor');

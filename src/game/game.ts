@@ -1,26 +1,42 @@
+// Headless game core: owns the mode FSM, the build state and the current run's sim.
+// Consumes semantic actions, steps the sim at the fixed rate, and emits events. No DOM, no
+// three, so the whole Build -> Run -> Reset loop is testable in Node.
 import type { Rapier } from '../sim/physics.ts';
-import type { Sim } from '../sim/sim.ts';
+import { createSim, type Sim } from '../sim/sim.ts';
 import type { LevelDef } from '../levels/types.ts';
 import type { Action } from '../core/actions.ts';
-import type { GameEvents, RunSub } from '../core/events.ts';
+import type { GameEvents } from '../core/events.ts';
 import { EventBus } from '../core/event-bus.ts';
-import { BuildState } from './build-state.ts';
+import {
+  ROTATE_COARSE_DEG,
+  ROTATE_FINE_DEG,
+  RUN_ARMING_TICKS,
+  RUN_TIME_CAP_STEPS,
+} from '../sim/constants.ts';
+import { BuildState, type EditResult } from './build-state.ts';
+import { BUILD, onRunPause, type Mode } from './game-mode.ts';
+
+export type { Mode } from './game-mode.ts';
 
 export interface GameOptions {
   armingTicks?: number;
   runCapSteps?: number;
   checkpoints?: readonly number[];
 }
-export type Mode = { kind: 'build' } | { kind: 'run'; sub: RunSub };
+
+const DEFAULT_CHECKPOINTS = [600, 1200];
 
 export class Game {
-  readonly build: BuildState;
-  mode: Mode = { kind: 'build' };
-  sim: Sim | null = null;
   readonly R: Rapier;
   readonly level: LevelDef;
   readonly bus: EventBus<GameEvents>;
   readonly opts: GameOptions;
+  readonly build: BuildState;
+  mode: Mode = BUILD;
+  sim: Sim | null = null;
+  ended: GameEvents['runEnded'] | null = null;
+  private armingLeft = 0;
+
   constructor(
     R: Rapier,
     level: LevelDef,
@@ -33,10 +49,112 @@ export class Game {
     this.opts = opts;
     this.build = new BuildState(level);
   }
-  dispatch(_action: Action): boolean {
-    throw new Error('not implemented');
+
+  /** Applies one action. Returns false when it was refused or not applicable. */
+  dispatch(action: Action): boolean {
+    switch (action.type) {
+      case 'cursorMove':
+        this.build.cursorMove(action.x, action.y);
+        return true;
+      case 'toggleSnap':
+        this.build.setSnap(action.held);
+        return true;
+      case 'pan':
+      case 'zoom':
+        return true; // camera-only; handled by render
+      case 'runPause':
+        this.runPause();
+        return true;
+      case 'reset':
+        return this.reset();
+    }
+    // Everything else edits the build: locked while running.
+    if (this.mode.kind !== 'build') return false;
+    const b = this.build;
+    const result: EditResult =
+      action.type === 'pick'
+        ? b.pick(action.slot)
+        : action.type === 'place'
+          ? b.press()
+          : action.type === 'release'
+            ? b.release()
+            : action.type === 'cancel'
+              ? b.cancel()
+              : action.type === 'delete'
+                ? b.delete()
+                : b.rotate(
+                    action.dir *
+                      (action.type === 'rotateCoarse' ? ROTATE_COARSE_DEG : ROTATE_FINE_DEG),
+                  );
+    if (result.ok) {
+      this.bus.emit('buildChanged', {});
+      return true;
+    }
+    if (result.reason !== 'nothingSelected')
+      this.bus.emit('placementRefused', { reason: result.reason });
+    return false;
   }
+
+  /** One fixed tick (1/120 s): counts down arming, or advances the sim one step. */
   tick(): void {
-    throw new Error('not implemented');
+    if (this.mode.kind !== 'run') return;
+    if (this.mode.sub === 'arming') {
+      if (--this.armingLeft <= 0) this.setPlaying();
+      return;
+    }
+    if (this.mode.sub !== 'playing' || this.ended || !this.sim) return;
+    this.sim.step();
+    const cap = this.opts.runCapSteps ?? RUN_TIME_CAP_STEPS;
+    const reason = this.sim.allDynamicSleeping()
+      ? 'settled'
+      : this.sim.stepCount >= cap
+        ? 'timeCap'
+        : null;
+    if (reason) {
+      this.ended = { step: this.sim.stepCount, reason };
+      this.bus.emit('runEnded', this.ended);
+    }
+  }
+
+  private runPause(): void {
+    const next = onRunPause(this.mode);
+    if (this.mode.kind === 'build') {
+      this.build.cancel();
+      this.sim = createSim(this.R, this.build.allParts(), {
+        checkpoints: this.opts.checkpoints ?? DEFAULT_CHECKPOINTS,
+      });
+      this.ended = null;
+      this.armingLeft = this.opts.armingTicks ?? RUN_ARMING_TICKS;
+      if (this.armingLeft <= 0) return this.setPlaying();
+      this.setMode(next);
+      this.bus.emit('runArming', { ticks: this.armingLeft });
+      return;
+    }
+    if (this.mode.sub === 'arming') return this.setPlaying();
+    this.setMode(next);
+  }
+
+  private setPlaying(): void {
+    this.armingLeft = 0;
+    this.setMode({ kind: 'run', sub: 'playing' });
+    this.bus.emit('runStarted', {});
+  }
+
+  /** Reset = discard the run and rebuild from the part list next time (tech.md rule 5). */
+  private reset(): boolean {
+    if (this.mode.kind !== 'run') return false;
+    this.sim?.dispose();
+    this.sim = null;
+    this.ended = null;
+    this.setMode(BUILD);
+    return true;
+  }
+
+  private setMode(mode: Mode): void {
+    this.mode = mode;
+    this.bus.emit('modeChanged', {
+      mode: mode.kind,
+      sub: mode.kind === 'run' ? mode.sub : null,
+    });
   }
 }

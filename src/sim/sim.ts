@@ -15,6 +15,9 @@ export interface BodyState {
   qy: number;
   qz: number;
   qw: number;
+  /** Linear velocity on the board plane, m/s (for the follow camera). */
+  vx: number;
+  vy: number;
 }
 
 export interface SimOptions {
@@ -28,6 +31,8 @@ export interface Sim {
   step(): void;
   rebuild(): void;
   readBodies(): BodyState[];
+  /** True when every dynamic body is asleep (vacuously true with none). */
+  allDynamicSleeping(): boolean;
   dispose(): void;
 }
 
@@ -57,6 +62,7 @@ export function createSim(R: Rapier, parts: readonly PartSpec[], opts: SimOption
       return built.bodies.map(({ spec, body }) => {
         const t = body.translation();
         const q = body.rotation();
+        const v = body.linvel();
         return {
           id: spec.id,
           type: spec.type,
@@ -68,8 +74,13 @@ export function createSim(R: Rapier, parts: readonly PartSpec[], opts: SimOption
           qy: q.y,
           qz: q.z,
           qw: q.w,
+          vx: v.x,
+          vy: v.y,
         };
       });
+    },
+    allDynamicSleeping() {
+      return built.bodies.every(({ body }) => !body.isDynamic() || body.isSleeping());
     },
     dispose() {
       built.world.free();
