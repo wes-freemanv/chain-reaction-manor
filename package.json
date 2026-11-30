@@ -14,7 +14,8 @@
     "format:check": "prettier --check .",
     "test": "node --test \"tests/unit/**/*.test.ts\" \"tests/determinism/**/*.test.ts\" \"tests/lint/**/*.test.ts\"",
     "golden:update": "node tests/determinism/update-golden.ts",
-    "test:determinism": "node scripts/determinism-browser.mjs --browser chromium && node scripts/determinism-browser.mjs --browser firefox"
+    "test:determinism": "node scripts/determinism-browser.mjs --browser chromium",
+    "test:determinism:firefox": "node scripts/determinism-browser.mjs --browser firefox"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

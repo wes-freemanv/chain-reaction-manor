@@ -36,7 +36,7 @@
 - **Linting / formatting:** `npm run lint` (ESLint flat config) and `npm run format` / `format:check` (Prettier). `src/sim/**` bans `Math.random`, every non-exactly-specified `Math.*` function (trig, exp/log/pow, hypot, cbrt), the `**` operator, `Date`, `performance`, `requestAnimationFrame`, `crypto.getRandomValues`/`randomUUID`, and imports of `three` or presentation code. Oxlint was evaluated and rejected because its binary crashes on the dev machine's CPU ("Illegal instruction").
 - **Determinism:**
   - `npm test` runs the Node golden-hash tests.
-  - `npm run test:determinism` checks Chromium (CDP) and Firefox (WebDriver BiDi) against `tests/golden/domino-run.json`, via `scripts/determinism-browser.mjs` and the bare runner page `tests/browser/determinism.html`. The dev server must be running.
+  - `npm run test:determinism` checks Chromium (CDP) and `npm run test:determinism:firefox` checks Firefox (WebDriver BiDi; needs more free RAM than the dev machine has) against `tests/golden/domino-run.json`, via `scripts/determinism-browser.mjs` and the bare runner page `tests/browser/determinism.html`. The dev server must be running.
   - `npm run golden:update` regenerates the golden file. Only do that deliberately, because it means the sim changed.
   - Firefox lives at `~/.cache/firefox-release/firefox/firefox` (override with `FIREFOX_PATH`).
 - **Asset / binary storage:** No Git LFS. All models are code-built primitives and all audio is procedural.

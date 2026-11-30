@@ -54,14 +54,14 @@ Prove the load-bearing claim of ADR-0001: a fixed test machine produces a **bit-
 - [x] Building the fixture with its part list shuffled gives the same hash as building it sorted — test: `tests/determinism/golden.test.ts::creation order is independent of input order`
 - [x] The Node hashes at steps 120, 600 and 1200 match `tests/golden/domino-run.json`, and match again after a rebuild in the same process — test: `tests/determinism/golden.test.ts::matches golden hash in Node`
 - [x] Headless Chromium hashes match the golden file — test: `scripts/determinism-browser.mjs --browser chromium`
-- [ ] Headless Firefox hashes match the golden file — test: `scripts/determinism-browser.mjs --browser firefox`
+- [ ] Firefox hashes match the golden file — verified by user: open `tests/browser/determinism.html` in Firefox on another device and confirm **✓ PASS**. (User decision 2026-11-29: the automated run is blocked by dev-machine RAM, see the progress log. The automated runner `npm run test:determinism:firefox` stays available for machines with enough memory.)
 - [x] `npm run lint` fails on a planted `Math.random()` and a planted `import 'three'` in a sim fixture file, and passes on the real `src/sim/` — test: `tests/lint/sim-rules.test.ts::sim determinism rules fire`
 - [x] In the dev build, the R key rebuilds, and the end-of-run hash shown by `render_game_to_text()` equals the golden step-1200 hash — test: `scripts/smoke-boot.mjs` (extended)
 - [ ] Motion looks smooth at 60 Hz and above, with no stutter or jitter from interpolation — verified by user playtest
 
 ## Exit condition
 
-User runs `npm test` and `npm run test:determinism` and both pass. Then the user opens `npm run dev`, watches the ball roll down the ramp and topple the dominoes with every body staying on the board plane, and presses R: the identical run replays, and the end-of-run hash matches the golden hash.
+User runs `npm test` and `npm run test:determinism` (Chromium) and both pass, and opens the determinism page in Firefox and sees **✓ PASS**. Then the user opens `npm run dev`, watches the ball roll down the ramp and topple the dominoes with every body staying on the board plane, and presses R: the identical run replays, and the end-of-run hash matches the golden hash.
 
 ## Test plan
 
@@ -89,3 +89,6 @@ User runs `npm test` and `npm run test:determinism` and both pass. Then the user
 - **Chromium (HeadlessChrome 158) matches the golden hash** at steps 120, 600 and 1200.
 - **Smoke-test fix:** the first version of the R-rebuild check expected step < 10 right after R, but the real-time loop keeps stepping between CDP round-trips. It now checks that the step count drops from at least 1200 to below 1200. The behavior under test is unchanged.
 - **Firefox AC blocked by dev-machine capacity, not by determinism.** Firefox 161 (official build, `~/.cache/firefox-release`) starts headless but takes 19–59 s to open WebDriver BiDi. It then never answers `session.new` (no reply in 6 min, no remote-agent trace output). Sampling during startup showed ~200 MB available RAM, load average 8–12 on 2 cores and no swap, with Firefox stuck around 160 MB resident: it is starved. No Firefox hash was ever produced, so there is no evidence either way about Firefox determinism. The runner now reports `ERROR` (no verdict) separately from `FAIL` (hash mismatch).
+- **Self-reporting determinism page:** `tests/browser/determinism.html` now runs on load and shows ✓/✗ per checkpoint. It falls back to a pure-JS SHA-256 (`tests/browser/sha256.ts`, verified against WebCrypto in `tests/unit/sha256.test.ts`) on non-secure origins such as a LAN IP, where `crypto.subtle` is unavailable.
+- **Runner fixes:** startup waits raised (Chromium 60 s, Firefox 120 s). Browser profiles moved from `/tmp` (RAM-backed tmpfs here) to `~/.cache/crm-browser-profiles`, because runs killed by `timeout` had leaked ~115 MB of profiles into RAM. That leak was what made Chromium briefly fail to start.
+- `npm run test:determinism` = Chromium. `npm run test:determinism:firefox` = Firefox (needs a machine with more free RAM).

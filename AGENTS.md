@@ -65,7 +65,7 @@ Full detail and rationale: `docs/tech.md` → "Architecture (core rules)" and "R
 - **Build:** `npm run build` (`tsc && vite build`; the >500 kB chunk warning comes from Rapier's embedded WASM and is expected)
 - **Boot smoke test:** `CHROME_PATH=<chrome binary> npm run smoke` with the dev server running. Fails on any console error. On the dev machine, `CHROME_PATH=~/.cache/chrome-for-testing/chrome-headless-shell-linux64/chrome-headless-shell`.
 - **Tests:** `npm test` (`node --test`: unit, Node determinism and lint-rule tests)
-- **Cross-browser determinism:** `npm run test:determinism` with the dev server running (Chromium + Firefox vs the golden hash)
+- **Cross-browser determinism:** `npm run test:determinism` (Chromium) / `npm run test:determinism:firefox` with the dev server running. For a manual check in any browser, open `/tests/browser/determinism.html`, which shows ✓/✗ against the golden hash
 - **Golden hash:** `npm run golden:update`. Only regenerate it deliberately: a changed golden means replay codes break.
 - **Lint / format:** `npm run lint`, `npm run format` / `npm run format:check`
 

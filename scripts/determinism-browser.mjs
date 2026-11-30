@@ -5,8 +5,8 @@
 //   node scripts/determinism-browser.mjs --browser chromium   (CHROME_PATH or default path)
 //   node scripts/determinism-browser.mjs --browser firefox    (FIREFOX_PATH or default path)
 import { spawn } from 'node:child_process';
-import { mkdtempSync, rmSync, writeFileSync, readFileSync } from 'node:fs';
-import { homedir, tmpdir } from 'node:os';
+import { mkdtempSync, mkdirSync, rmSync, writeFileSync, readFileSync } from 'node:fs';
+import { homedir } from 'node:os';
 import { join } from 'node:path';
 
 const args = process.argv.slice(2);
@@ -27,12 +27,15 @@ const binary =
   (browser === 'chromium' ? process.env.CHROME_PATH : process.env.FIREFOX_PATH) ??
   DEFAULT_PATHS[browser];
 
+const PROFILE_ROOT = join(homedir(), '.cache/crm-browser-profiles');
+mkdirSync(PROFILE_ROOT, { recursive: true });
 const golden = JSON.parse(
   readFileSync(new URL('../tests/golden/domino-run.json', import.meta.url), 'utf8'),
 );
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const port = 9300 + Math.floor(Math.random() * 500);
-const profile = mkdtempSync(join(tmpdir(), `crm-det-${browser}-`));
+// Browser profiles live on disk, not in /tmp (RAM-backed tmpfs on some machines).
+const profile = mkdtempSync(join(PROFILE_ROOT, `det-${browser}-`));
 
 /** Minimal JSON-RPC-over-WebSocket client shared by CDP and BiDi. */
 async function connect(wsUrl, onEvent) {
@@ -82,7 +85,7 @@ async function runChromium() {
   );
   try {
     let wsUrl;
-    for (let i = 0; i < 50 && !wsUrl; i++) {
+    for (let i = 0; i < 300 && !wsUrl; i++) {
       try {
         const list = await (await fetch(`http://127.0.0.1:${port}/json/list`)).json();
         wsUrl = list.find((t) => t.type === 'page')?.webSocketDebuggerUrl;

@@ -3,7 +3,7 @@
 // Fails (exit 1) on any console error, uncaught exception, or missing test hooks.
 import { spawn } from 'node:child_process';
 import { mkdirSync, writeFileSync, mkdtempSync, rmSync, readFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { homedir } from 'node:os';
 import { join } from 'node:path';
 
 const url = process.argv[2] ?? 'http://localhost:5173/';
@@ -14,7 +14,10 @@ if (!chrome) {
 }
 
 const port = 9300 + Math.floor(Math.random() * 500);
-const profile = mkdtempSync(join(tmpdir(), 'crm-smoke-'));
+// Browser profiles live on disk, not in /tmp (RAM-backed tmpfs on some machines).
+const PROFILE_ROOT = join(homedir(), '.cache/crm-browser-profiles');
+mkdirSync(PROFILE_ROOT, { recursive: true });
+const profile = mkdtempSync(join(PROFILE_ROOT, 'smoke-'));
 const proc = spawn(
   chrome,
   [
