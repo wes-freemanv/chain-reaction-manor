@@ -10,13 +10,15 @@
 
 ## Current milestone
 
-- [05 — Fun parts and goals](milestones/05-fun-parts-and-goals.md): **in-progress**, 11/12 AC. Open: the user playtest (parts fun to combine, goal feedback reads clearly). Playtest 1 found sliding wood and coarse positioning; both are fixed (friction plane-lock bug, 10 mm grid plus surface snap).
+- [05 — Fun parts and goals](milestones/05-fun-parts-and-goals.md): **in-progress**, 12/13 AC. Open: the user playtest (parts fun to combine, goal feedback reads clearly). Playtest 1 found sliding wood and coarse positioning; both are fixed (friction plane-lock bug, 10 mm grid plus surface snap).
 - [04](milestones/04-materials-and-ball-family.md): **done** (playtest passed 2026-11-30; ping-pong hit tuned to quadratic drag).
 - [01](milestones/01-deterministic-sim-core.md): still **in-progress**, 9/10. Open: the manual Firefox check (`tests/browser/determinism.html` self-reports ✓/✗).
 - [02](milestones/02-build-run-reset-mouse-keyboard.md): **done**.
 - Planned next, in order: [06 dev level builder](milestones/06-dev-level-builder.md) → 07 Freestyle (to be written once 06 ships) → [03 gamepad](milestones/03-gamepad-first-class.md).
 
 ## Last action
+
+- **Playtest 2 fix:** a golf ball didn't tip a domino (280 g domino, 46 g ball hitting 21 mm up; it needed ~2 m/s). Parts can now carry an integer `density` override; dominoes use `DOMINO_DENSITY` = 160 (balsa), so a golf ball at 1 m/s tips one. Golden hash unchanged. Hosted playtest page republished. This session could not push to GitHub: the commit was handed to the user as a patch.
 
 - **Milestone 05 playtest fixes:**
   - Rapier dropped sliding friction under the full plane lock. Material bodies now lock X/Y rotation only, with z pinned in the sim.

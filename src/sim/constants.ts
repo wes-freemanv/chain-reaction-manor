@@ -126,6 +126,11 @@ export const ROLLING_CONTACT_GAP_M = 0.002;
 export const SHELL_INERTIA_FACTOR = 0.6666666666666666;
 export const PI = 3.141592653589793;
 
+/** Domino density, kg/m³: balsa-light wood. At wood's 700 a domino (20 x 200 x 100 mm)
+ * weighs 280 g, six times a golf ball, so a golf ball hitting it 21 mm up needed about
+ * 2 m/s to tip it. At 160 it weighs 64 g and tips at about 1 m/s (playtest 2026-11-30). */
+export const DOMINO_DENSITY = 160;
+
 /** Placement grid: 10 mm by default, Shift = free 1 mm placement. Milestone 02 started at
  * 100 mm; playtest 2026-11-30 asked for finer positioning. */
 export const GRID_MM = 10;

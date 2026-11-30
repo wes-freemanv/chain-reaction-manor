@@ -110,7 +110,7 @@ export function buildWorld(R: Rapier, parts: readonly PartSpec[]): BuiltWorld {
             { x: inertia, y: inertia, z: inertia },
             { x: 0, y: 0, z: 0, w: 1 },
           );
-        } else if (dynamic) cd.setDensity(mat.density);
+        } else if (dynamic) cd.setDensity(spec.density ?? mat.density);
       } else {
         // Milestone 01 primitive tuning: keeps the domino-run golden hash unchanged.
         const legacy = PRIMITIVE_MATERIALS[spec.type as keyof typeof PRIMITIVE_MATERIALS];

@@ -21,6 +21,9 @@ interface PartBase {
   rot: number;
   /** Material (milestone 04). Absent = milestone 01 primitive tuning (golden fixture). */
   mat?: MaterialId;
+  /** Density override, integer kg/m³ (dynamic parts with a material). Absent = the
+   * material's own density. Dominoes use it to be balsa-light (playtest 2026-11-30). */
+  density?: number;
 }
 
 export interface BallSpec extends PartBase {
@@ -58,9 +61,12 @@ export function sortParts(parts: readonly PartSpec[]): PartSpec[] {
         : p.type === 'box' || p.type === 'static-box'
           ? [p.id, p.x, p.y, p.rot, p.hw, p.hh]
           : [p.id, p.x, p.y, p.rot];
+    if (p.density !== undefined) ints.push(p.density);
     if (!ints.every(Number.isInteger)) throw new Error(`part ${p.id} has non-integer fields`);
     if (p.mat !== undefined && !isMaterialId(p.mat))
       throw new Error(`part ${p.id} has unknown material ${String(p.mat)}`);
+    if (p.density !== undefined && p.density <= 0)
+      throw new Error(`part ${p.id} has non-positive density ${p.density}`);
   }
   return sorted;
 }
