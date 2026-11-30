@@ -2,7 +2,7 @@
 
 ## Status
 
-planned
+in-progress
 
 ## Objective
 
@@ -11,13 +11,13 @@ Deliver the first playable slice of the core loop, **Build → Run → Reset →
 ## Scope
 
 - **Game-mode state machine:** `Build ⇄ Run`, with Run sub-states `Playing / Paused`. Menu, LevelSelect and Results come later. Editing is impossible during Run.
-- **Event bus:** `src/core/event-bus.ts`, typed and synchronous. The sim emits `runStarted`, `contact` and `runEnded`. `runEnded` fires when every body sleeps or the sim hits the 60 s cap. Render and UI subscribe. Nothing outside `sim/` mutates sim state.
+- **Event bus:** `src/core/event-bus.ts`, typed and synchronous. The game emits `runStarted`, `runEnded` and `modeChanged`. (`contact` is deferred, see Notes.) `runEnded` fires when every body sleeps or the sim hits the 60 s cap. Render and UI subscribe. Nothing outside `sim/` mutates sim state.
 - **Input abstraction:** `src/input/`. Keyboard and mouse map to semantic actions (`cursorMove`, `pick`, `place`, `rotateCoarse`, `rotateFine`, `toggleSnap`, `delete`, `runPause`, `reset`, `pan`, `zoom`). Gameplay code only sees actions.
-- **Build mode with milestone 01's primitives** (`ball`, `plank`, `box`):
+- **Build mode with milestone 01's primitives** (`ball` = dynamic ball, `plank` = **fixed** plank for ramps, `box` = dynamic block):
   - **Tray:** click an item or press 1–9 to pick it. Each part type has a count limit.
   - **Place / move:** click to place, drag to move.
   - **Snap:** positions snap to the 0.1 m grid, and holding Shift disables snap.
-  - **Rotate:** Q/E rotate by 15° and Ctrl+scroll rotates by 1°. Rotation is an integer degree index into the milestone 01 angle table.
+  - **Rotate:** Q rotates +15° (counter-clockwise) and E rotates −15°. Ctrl+scroll rotates ±1°. Rotation is an integer degree index into the milestone 01 angle table.
   - **Delete:** Delete or Backspace.
   - **Placement feedback:** a valid (green) or invalid (red, overlapping) tint. Invalid placements are rejected.
   - **Hover highlight:** a basic highlight on the part under the cursor.
@@ -25,7 +25,8 @@ Deliver the first playable slice of the core loop, **Build → Run → Reset →
   - Space runs or pauses.
   - R resets by rebuilding from the build's part list (tech.md rule 5). That gives an exact restore, and a second Run replays identically.
 - **Camera:** pan with middle-drag or WASD, zoom with the scroll wheel, within board bounds. The camera never orbits.
-- **A fixed test level:** a static ledge holding the energy-source ball and a floor. No goals yet.
+- **A fixed test level (`garage-test`):** a floor and a static ledge tilted 5° so a ball placed on it rolls off. No goals yet.
+- **Fixture level (`?level=domino-run`):** milestone 01's domino machine as a watch-only level (empty tray), so its golden-hash check keeps running in the real game page.
 - **`render_game_to_text()`** reports the mode, the part list (ID, type, cell position, rotation index), the selection, tray counts and the current hash.
 
 ## Out of scope
@@ -52,7 +53,11 @@ Deliver the first playable slice of the core loop, **Build → Run → Reset →
 - [ ] `runEnded` fires once, when every body sleeps or at the 60 s cap — test: `tests/unit/run-end.test.ts::runEnded fires once`
 - [ ] In the browser, a CDP-driven sequence (pick a ball, click to place, pick a plank, place it, press Q twice, Space, `advanceTime(3000)`, R) leaves the part list identical to before Run, and the plank's rotation index is 30 — test: `tests/browser/build-run-reset.mjs`
 - [ ] The tray count decrements on place and increments on delete, and picking a part at 0 is refused — test: `tests/browser/build-run-reset.mjs::tray counts`
+- [ ] Run starts with an arming phase (`RUN_ARMING_TICKS` fixed ticks, no physics steps) while the camera eases to fit the machine, then plays. Space during arming skips it — test: `tests/unit/game-mode.test.ts::mode transitions and edit lock`
+- [ ] After a successful place the hand is empty. An invalid place is refused, emits `placementRefused` and keeps the part in hand. A drag released on an invalid spot springs back to its original position — test: `tests/unit/build-state.test.ts`
+- [ ] The follow camera's target is the speed-weighted centre of moving bodies, holds when nothing moves, and is clamped to board bounds — test: `tests/unit/camera-follow.test.ts`
 - [ ] Placing, rotating and resetting feel snappy and precise with mouse and keyboard, and the valid/invalid tint is readable — verified by user playtest
+- [ ] The camera visibly fits the machine on Run, follows the action during the run, and eases back to the build view on Reset. The refusal shake and the ~80 ms rotation turn read clearly — verified by user playtest
 
 ## Exit condition
 
@@ -66,6 +71,30 @@ User places a ball on the ledge and a plank as a ramp beneath it using the mouse
 - **Manual playtest:** build the exit-condition machine three times with different ramp angles, and confirm that Reset is always exact.
 
 ## Notes
+
+**Feel decisions (user Q&A, 2026-11-29):**
+
+| # | Topic | Decision |
+|---|---|---|
+| 1 | After place | Empty hand: one click = one part |
+| 2 | Snapping | 10 cm grid by default, Shift = free (1 mm) |
+| 3 | Ghost | Translucent copy, green where it fits, red where it overlaps |
+| 4 | Bad drop | Refused, with a quick red shake; the part stays in hand |
+| 5 | Move parts | Click-and-drag; an invalid release springs back |
+| 6 | Rotate | ~80 ms eased turn, visual only (the real angle changes instantly) |
+| 7 | Run start | Camera eases to fit the whole machine (arming phase counted in fixed ticks), then physics starts |
+| 8 | Reset | Parts snap back instantly; the camera eases back to the pre-Run view |
+| 9 | Run camera | Follows the action (speed-weighted centre and bounds of moving bodies, damped spring). Manual pan/zoom takes over until the next Run. This lets larger finished machines stay readable |
+| 10 | Tray | Bottom bar of icon cards: icon, name, count badge, hotkey; greyed out at 0 |
+
+- **Deviation: `contact` event deferred** to the audio/energy milestone. Enabling Rapier collision events changes collider flags, which changes the world snapshot and therefore milestone 01's golden hash. It also has no consumer until audio or the energy ribbon exists.
+- **Extra actions:** `release` (mouse up, ends a drag) and `cancel` (Esc) join the action list.
+- **Interaction model:**
+  - Picking from the tray holds a ghost part, and clicking places it (the tray count drops at placement, not at pick).
+  - Mouse-down on a placed part grabs it to move. An invalid drop reverts it.
+  - The last placed or grabbed part is selected, and Q/E/Ctrl+scroll/Delete act on it. A rotation that would overlap is refused.
+- **IDs:** level parts use 1–999 and player parts start at 1000, so creation order (ascending ID) is level first.
+- **Run lifecycle:** Run builds a fresh sim from level parts + player parts. Reset disposes it. Stepping stops at `runEnded`.
 
 - Positions are integer millimetres (set in milestone 01). Grid snap rounds to multiples of 100 mm, and snap-off (Shift) keeps 1 mm resolution. Positions stay integers until `buildWorld` converts them, which keeps part lists exactly serializable for replay codes later.
 - Part IDs are assigned by a monotonic counter in the build state, never derived from time, and deleted IDs are never reused within a build.

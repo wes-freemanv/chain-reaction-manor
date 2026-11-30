@@ -1,0 +1,26 @@
+// Semantic input actions. Devices (mouse/keyboard now, gamepad in milestone 03) produce these;
+// gameplay code only ever sees actions (tech.md rule 8).
+
+export type Action =
+  /** Cursor position on the board plane, in mm (float; snapping happens in the build state). */
+  | { type: 'cursorMove'; x: number; y: number }
+  /** Pick tray slot (0-based; key 1 = slot 0). */
+  | { type: 'pick'; slot: number }
+  /** Primary press: place the held part, or grab the part under the cursor. */
+  | { type: 'place' }
+  /** Primary release: drop a dragged part. */
+  | { type: 'release' }
+  /** Esc: drop what's in hand without placing, clear selection. */
+  | { type: 'cancel' }
+  | { type: 'rotateCoarse'; dir: 1 | -1 }
+  | { type: 'rotateFine'; dir: 1 | -1 }
+  /** Shift held = free placement (snap off). */
+  | { type: 'toggleSnap'; held: boolean }
+  | { type: 'delete' }
+  | { type: 'runPause' }
+  | { type: 'reset' }
+  /** Camera only (handled by render, not the game). Units: board mm. */
+  | { type: 'pan'; dx: number; dy: number }
+  | { type: 'zoom'; delta: number };
+
+export type ActionType = Action['type'];

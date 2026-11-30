@@ -20,3 +20,20 @@ export const PRIMITIVE_MATERIALS = {
   box: { density: 700, friction: 0.5, restitution: 0.1 },
   'static-box': { density: 0, friction: 0.6, restitution: 0.1 },
 } as const;
+
+/** Placement grid (feel decision 2: 10 cm grid by default, Shift = free 1 mm placement). */
+export const GRID_MM = 100;
+/** Parts may touch; overlap only counts when penetration exceeds this. */
+export const PLACEMENT_OVERLAP_TOLERANCE_MM = 1;
+/** Rotation steps in whole degrees: Q/E coarse, Ctrl+scroll fine. */
+export const ROTATE_COARSE_DEG = 15;
+export const ROTATE_FINE_DEG = 1;
+/** Part centres must stay inside the board. */
+export const BOARD_BOUNDS_MM = { minX: -3000, maxX: 3000, minY: -100, maxY: 3000 } as const;
+
+/** Run arming phase: fixed ticks with no physics while the camera fits the machine (~0.4 s). */
+export const RUN_ARMING_TICKS = 48;
+/** Generous run time cap (gameplan: 60 s sim time), in fixed steps. */
+export const RUN_TIME_CAP_STEPS = 60 * SIM_HZ;
+/** Player part IDs start here; level parts use 1..999. */
+export const PLAYER_ID_START = 1000;

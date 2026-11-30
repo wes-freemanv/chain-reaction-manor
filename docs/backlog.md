@@ -71,6 +71,9 @@ All entries below come from the original design brief (2026-11-29) and were defe
 - [ ] Remappable bindings + Steam Input support.
   - Source: milestone planning 2026-11-29 (deferred out of milestone 03) · Size: M · Value: M · Notes: belongs with the Electron/Steam milestone.
 
+- [ ] Sim `contact` events — emit contact events (Rapier collision events) from the sim, for audio, the energy ribbon and chain-link scoring.
+  - Source: milestone 02 planning 2026-11-29 (deferred from milestone 02) · Size: S · Value: M · Notes: enabling `ActiveEvents` changes collider flags, which changes the world snapshot, so the milestone 01 golden hash must be regenerated deliberately in the same change.
+
 ## Online (post-v1)
 
 - [ ] Weekly community challenges with separate Elegance / Spectacle leaderboards.
