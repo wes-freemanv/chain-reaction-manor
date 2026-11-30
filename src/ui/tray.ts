@@ -33,7 +33,8 @@ export function createTray(
     card.className = 'tray-card';
     card.tabIndex = -1;
     card.dataset.slot = String(i);
-    card.innerHTML = `${PART_ICONS[kind]}<span class="tray-name">${PART_KINDS[kind].label}</span><span class="tray-mat"></span><span class="tray-count"></span><kbd class="tray-key">${i + 1}</kbd>`;
+    card.dataset.kind = kind;
+    card.innerHTML = `${PART_ICONS[kind]}<span class="tray-name">${PART_KINDS[kind].label}</span><span class="tray-mat"></span><span class="tray-count"></span>${i < 9 ? `<kbd class="tray-key">${i + 1}</kbd>` : ''}`;
     card.addEventListener('mousedown', (e) => {
       e.preventDefault(); // keep focus on the game
       onPick(i);
@@ -51,7 +52,7 @@ export function createTray(
       lastKey = key;
       state.forEach((s, i) => {
         const card = cards[i];
-        card.querySelector('.tray-count')!.textContent = `×${s.count}`;
+        card.querySelector('.tray-count')!.textContent = s.count >= 900 ? '∞' : `×${s.count}`;
         card.classList.toggle('empty', s.count === 0);
         card.classList.toggle('active', s.kind === holdingKind);
         card.style.setProperty('--mat', MATERIAL_LOOKS[s.mat].swatch);

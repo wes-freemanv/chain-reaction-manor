@@ -2,7 +2,13 @@
 
 export type RunSub = 'arming' | 'playing' | 'paused';
 export type RefusalReason =
-  'overlap' | 'outOfBounds' | 'trayEmpty' | 'locked' | 'nothingSelected' | 'fixedMaterial';
+  | 'overlap'
+  | 'outOfBounds'
+  | 'trayEmpty'
+  | 'locked'
+  | 'nothingSelected'
+  | 'fixedMaterial'
+  | 'notResizable';
 
 export type GameEvents = {
   modeChanged: { mode: 'build' | 'run'; sub: RunSub | null };

@@ -11,7 +11,13 @@ import {
   rotateBy,
   snapPosition,
 } from '../sim/placement.ts';
-import { PLAYER_ID_START, SURFACE_LIFT_MM, SURFACE_SNAP_MM } from '../sim/constants.ts';
+import {
+  PLAYER_ID_START,
+  RESIZE_MIN_HALF_MM,
+  RESIZE_STEP_HALF_MM,
+  SURFACE_LIFT_MM,
+  SURFACE_SNAP_MM,
+} from '../sim/constants.ts';
 import { isDynamicType } from '../sim/parts.ts';
 import type { LevelDef } from '../levels/types.ts';
 import type { RefusalReason } from '../core/events.ts';
@@ -228,6 +234,38 @@ export class BuildState {
     const rotated = { ...part.spec, rot: rotateBy(part.spec.rot, delta) };
     const v = this.validity(rotated, rotated.id);
     if (v.ok) part.spec = rotated;
+    return v;
+  }
+
+  /** Removes every placed part (the level editor's Load). The tray is not touched. */
+  clear(): void {
+    this.parts = [];
+    this.holding = null;
+    this.selection = null;
+    this.hover = null;
+  }
+
+  /**
+   * Adds an existing part (the level editor loading a level, milestone 06). It gets a fresh
+   * build ID in load order; the tray is not touched.
+   */
+  loadPart(kind: PartKind, spec: PartSpec): void {
+    this.parts.push({ kind, spec: { ...spec, id: this.nextId++ } });
+  }
+
+  /** Editor only: grow or shrink the selected fixed plank (static box) by one step. */
+  resize(axis: 'w' | 'h', dir: 1 | -1): EditResult {
+    if (!this.level.editor) return refuse('notResizable');
+    const part = this.parts.find((p) => p.spec.id === this.selection);
+    if (!part) return refuse('nothingSelected');
+    const spec = part.spec;
+    if (spec.type !== 'static-box') return refuse('notResizable');
+    const key = axis === 'w' ? 'hw' : 'hh';
+    const size = Math.max(RESIZE_MIN_HALF_MM, spec[key] + dir * RESIZE_STEP_HALF_MM);
+    if (size === spec[key]) return refuse('notResizable');
+    const resized = { ...spec, [key]: size };
+    const v = this.validity(resized, spec.id);
+    if (v.ok) part.spec = resized;
     return v;
   }
 

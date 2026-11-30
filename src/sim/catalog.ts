@@ -11,6 +11,8 @@ import { PING_PONG_BALL } from './parts/ping-pong-ball.ts';
 import { BUMPER } from './parts/bumper.ts';
 import { FUNNEL_PART } from './parts/funnel.ts';
 import { CHUTE } from './parts/chute.ts';
+import { BELL } from './parts/bell.ts';
+import { CUP_PART } from './parts/cup.ts';
 
 export type PartKind =
   | 'ball'
@@ -21,12 +23,16 @@ export type PartKind =
   | 'ping-pong-ball'
   | 'bumper'
   | 'funnel'
-  | 'chute';
+  | 'chute'
+  | 'bell'
+  | 'cup';
 
 export interface PartKindDef {
   label: string;
   /** Materials this kind can be made of; the first is the default. One entry = fixed. */
   materials: readonly MaterialId[];
+  /** Only the level editor offers it (goals). */
+  editorOnly?: boolean;
   make(id: number, x: number, y: number, rot: number, mat: MaterialId): PartSpec;
 }
 
@@ -40,4 +46,6 @@ export const PART_KINDS: Readonly<Record<PartKind, PartKindDef>> = {
   bumper: BUMPER,
   funnel: FUNNEL_PART,
   chute: CHUTE,
+  bell: BELL,
+  cup: CUP_PART,
 };

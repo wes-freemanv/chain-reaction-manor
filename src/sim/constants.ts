@@ -189,3 +189,9 @@ export const CUP_REST_SPEED_MPS = 0.05;
 export const CUP_REST_STEPS = 60;
 /** A body counts as touching a goal or bumper within this gap, m. */
 export const TOUCH_GAP_M = 0.002;
+
+// ---- Milestone 06: level editor --------------------------------------------------------------
+
+/** Editor resize step and minimum, as half-sizes in mm (so the full size changes by 10 mm). */
+export const RESIZE_STEP_HALF_MM = 5;
+export const RESIZE_MIN_HALF_MM = 5;

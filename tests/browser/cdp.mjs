@@ -21,6 +21,8 @@ const KEYS = {
   KeyR: { key: 'r', vk: 82 },
   Escape: { key: 'Escape', vk: 27 },
   Tab: { key: 'Tab', vk: 9 },
+  BracketLeft: { key: '[', vk: 219 },
+  BracketRight: { key: ']', vk: 221 },
   Delete: { key: 'Delete', vk: 46 },
   ShiftLeft: { key: 'Shift', vk: 16 },
   ...Object.fromEntries(

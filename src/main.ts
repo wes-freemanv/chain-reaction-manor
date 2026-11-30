@@ -10,7 +10,11 @@ import { EventBus } from './core/event-bus.ts';
 import type { GameEvents } from './core/events.ts';
 import type { Action } from './core/actions.ts';
 import { Game } from './game/game.ts';
-import { DEFAULT_LEVEL_ID, LEVELS } from './levels/index.ts';
+import { DEFAULT_LEVEL_ID, LEVELS as BUILT_IN_LEVELS } from './levels/index.ts';
+import { jsonLevels } from './levels/json-levels.ts';
+import type { LevelDef } from './levels/types.ts';
+import { editorLevel, exportLevel, loadLevel } from './game/editor.ts';
+import { createEditorPanel } from './ui/editor-panel.ts';
 import { createSceneView, type DrawPart } from './render/scene.ts';
 import { attachKeyboardMouse } from './input/keyboard-mouse.ts';
 import { createTray } from './ui/tray.ts';
@@ -50,22 +54,47 @@ function machineBox(parts: readonly PartSpec[]) {
     : { minX: -1500, maxX: 1500, minY: 0, maxY: 1500 };
 }
 
+/** A fresh level for the editor: floor and end walls, like the Garage bench. */
+function blankLevel(): LevelDef {
+  return {
+    id: 'new-level',
+    name: 'New level',
+    parts: [
+      { id: 1, type: 'static-box', x: 0, y: -50, rot: 0, hw: 3000, hh: 50, mat: 'wood' },
+      { id: 2, type: 'static-box', x: -2980, y: 1000, rot: 0, hw: 20, hh: 1000, mat: 'wood' },
+      { id: 3, type: 'static-box', x: 2980, y: 1000, rot: 0, hw: 20, hh: 1000, mat: 'wood' },
+    ],
+    tray: [{ kind: 'ball', count: 1 }],
+  };
+}
+
 async function boot() {
   const container = document.querySelector<HTMLElement>('#app');
   if (!container) throw new Error('#app container missing');
-  // ?level=<id>, or #<id> (hosted builds only keep the hash). Changing the hash reloads.
-  const levelId =
-    new URLSearchParams(location.search).get('level') ??
-    (location.hash.length > 1 ? decodeURIComponent(location.hash.slice(1)) : DEFAULT_LEVEL_ID);
+  // Routes: ?level=<id> or #<id> plays a level; ?editor[&level=<id>] or #editor[=<id>] opens
+  // the level editor (milestone 06). Hosted builds only keep the hash. Changing it reloads.
+  const LEVELS: Record<string, LevelDef> = { ...BUILT_IN_LEVELS, ...jsonLevels() };
+  const query = new URLSearchParams(location.search);
+  const hash = location.hash.length > 1 ? decodeURIComponent(location.hash.slice(1)) : '';
+  const editing = query.has('editor') || hash === 'editor' || hash.startsWith('editor=');
+  const requested =
+    query.get('level') ?? (hash.startsWith('editor=') ? hash.slice(7) : editing ? null : hash);
+  const levelId = requested || DEFAULT_LEVEL_ID;
   window.addEventListener('hashchange', () => location.reload());
-  const level = LEVELS[levelId] ?? LEVELS[DEFAULT_LEVEL_ID];
+  // The editor opens the requested level, or a blank one; play mode falls back to the default.
+  const draft: LevelDef = editing
+    ? (requested && LEVELS[requested]) || blankLevel()
+    : (LEVELS[levelId] ?? LEVELS[DEFAULT_LEVEL_ID]);
+  const level = editing ? editorLevel() : draft;
 
   const R = await initRapier();
   const bus = new EventBus<GameEvents>();
   const game = new Game(R, level, bus);
+  if (editing) loadLevel(game.build, draft);
+  if (editing) document.body.classList.add('editor'); // panel column; before sizing the canvas
   const view = createSceneView(container);
   const ui = document.createElement('div');
-  ui.className = 'ui';
+  ui.className = editing ? 'ui editor-mode' : 'ui';
   container.appendChild(ui);
 
   const dispatch = (a: Action) => {
@@ -74,12 +103,25 @@ async function boot() {
     else game.dispatch(a);
   };
   const tray = createTray(ui, level.tray, (slot) => dispatch({ type: 'pick', slot }));
-  createHud(
-    ui,
-    bus,
-    level.name,
-    Object.values(LEVELS).map((l) => ({ id: l.id, name: l.name, current: l.id === level.id })),
-  );
+  createHud(ui, bus, level.name, [
+    ...Object.values(LEVELS).map((l) => ({
+      id: l.id,
+      name: l.name,
+      current: !editing && l.id === level.id,
+    })),
+    { id: 'editor', name: 'Level editor', current: editing },
+  ]);
+  const editorPanel = editing
+    ? createEditorPanel(document.body, draft, {
+        canSave: import.meta.env.DEV,
+        current: (meta) => exportLevel(game.build, meta),
+        load: (l) => {
+          if (game.mode.kind !== 'build') game.dispatch({ type: 'reset' });
+          game.build.clear();
+          loadLevel(game.build, l);
+        },
+      })
+    : null;
   const input = attachKeyboardMouse({
     target: view.canvas,
     screenToBoard: view.screenToBoard,
@@ -222,7 +264,11 @@ async function boot() {
           y: p.spec.y,
           rot: p.spec.rot,
           mat: p.spec.mat,
+          ...('hw' in p.spec ? { hw: p.spec.hw, hh: p.spec.hh } : {}),
+          ...('r' in p.spec ? { r: p.spec.r } : {}),
         })),
+        levelParts: level.parts.length,
+        editor: editorPanel ? { active: true, ...editorPanel.meta() } : null,
         holding: b.holding
           ? {
               mode: b.holding.mode,
@@ -234,7 +280,7 @@ async function boot() {
           : null,
         goals: game.goalIds().map((id) => ({
           id,
-          kind: level.parts.find((p) => p.id === id)!.type,
+          kind: game.build.allParts().find((p) => p.id === id)!.type,
           fired: game.firedGoals.has(id),
         })),
         works: game.allGoalsFired(),
