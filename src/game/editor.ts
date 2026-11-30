@@ -24,10 +24,11 @@ export const EDITOR_KINDS: readonly PartKind[] = [
 /** "Unlimited" in the editor tray (the tray shows ∞ from 900 up). */
 const EDITOR_COUNT = 999;
 
-export function editorLevel(): LevelDef {
+/** The level editor's own level; Freestyle (milestone 07) uses it too, under its own name. */
+export function editorLevel(id = 'editor', name = 'Level editor'): LevelDef {
   return {
-    id: 'editor',
-    name: 'Level editor',
+    id,
+    name,
     parts: [],
     tray: EDITOR_KINDS.map((kind) => ({ kind, count: EDITOR_COUNT })),
     editor: true,

@@ -39,7 +39,7 @@ try {
   await page.key('Digit1');
   await clickBoard(0, 900);
   await clickEl('.tray-card[data-kind="bell"]');
-  await clickBoard(0, 90);
+  await clickBoard(0, 400); // bells are fixed: it hangs here (the floor is behind the tray bar)
   s = await page.state();
   const built = s.parts;
   t.eq(kinds(s).slice(starter), ['ball', 'bell'], 'ball and bell placed');
@@ -62,7 +62,11 @@ try {
 
   // Share code: copy, New, paste.
   await clickEl('#freestyle-share');
-  const code = await page.evaluate('document.querySelector("#freestyle-code").value');
+  let code = '';
+  for (let i = 0; i < 30 && !code; i++) {
+    code = await page.evaluate('document.querySelector("#freestyle-code").value');
+    if (!code) await new Promise((r) => setTimeout(r, 100));
+  }
   t.ok(/^CRM1\./.test(code), `share code shown (${code.length} chars)`);
   await clickEl('#freestyle-new');
   t.eq((await page.state()).parts.length, starter, 'New clears the board');

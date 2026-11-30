@@ -49,10 +49,10 @@ Players can save devices in their browser, load them back, and share them as a *
 
 ## Acceptance criteria
 
-- [ ] A share code round-trips any level exactly (`garage-test`, `first-bell` plus a solution, and a level with every part type). It starts with `CRM1.`, and a typical device's code is under 2 KB — test: `tests/unit/share-code.test.ts::round trip`
-- [ ] Bad codes are refused with a readable error: wrong prefix, not base64, not deflate, and valid JSON that fails `parseLevel` — test: `tests/unit/share-code.test.ts::bad codes`
-- [ ] The device store saves, lists (newest first), loads, renames by saving under the same name, and deletes devices. It skips corrupt entries and survives a storage that throws on read or write — test: `tests/unit/device-store.test.ts`
-- [ ] In the browser:
+- [x] A share code round-trips any level exactly (`garage-test`, `first-bell` plus a solution, and a level with every part type). It starts with `CRM1.`, and a typical device's code is under 2 KB — test: `tests/unit/share-code.test.ts::round trip`
+- [x] Bad codes are refused with a readable error: wrong prefix, not base64, not deflate, and valid JSON that fails `parseLevel` — test: `tests/unit/share-code.test.ts::bad codes`
+- [x] The device store saves, lists (newest first), loads, renames by saving under the same name, and deletes devices. It skips corrupt entries and survives a storage that throws on read or write — test: `tests/unit/device-store.test.ts`
+- [x] In the browser:
   - open `?freestyle`, place parts including a bell, save the device as "My machine", reload, and load it back with the same parts
   - Copy share code, start New, paste the code: the same parts again
   - Run → Reset works, and the bell gives WORKS!
@@ -74,3 +74,14 @@ User opens Freestyle, builds a device, saves it, and closes and reopens the page
 
 - **Device = level:** a saved device is a level (`id`, `name`, `parts`, `tray: []`), so everything authored in Freestyle can later be promoted to a real level through the dev editor (Load JSON).
 - **Share code format:** `CRM1.` is the version prefix. Changing the level file format needs a new prefix and a decoder for the old one.
+
+### Progress log (2026-11-30)
+
+- Red (`test(m07)` commit) → green. 66/66 Node tests, all three browser tests, smoke, and the Chromium golden pass; the golden hash is unchanged.
+- **Share codes** use the built-in `CompressionStream('deflate-raw')` in browsers and Node, so there's no new dependency. A typical device (the Garage bench, 12 dominoes, a chute and a bumper) encodes well under 2 KB. Whitespace and line breaks from chat apps are ignored when decoding.
+- **Device store:** one `localStorage` key, `crm.devices.v1`. Device ids are slugs of the name ("Domino run!" → `domino-run`), so every saved device is a valid level that can be promoted to a real level in the dev editor (Copy share code → decode → Load JSON).
+- **UI:**
+  - Freestyle shares the editor's side-panel column.
+  - Delete takes two clicks (Delete → "Sure?"), since the page sandbox can't show confirm dialogs.
+  - The HUD picker gains a **Freestyle** button.
+- **Browser test setup:** in the test's 1280×520 viewport the floor sits behind the tray bar, so the test hangs the bell at y = 400 (bells are fixed parts) and waits for the async share code.

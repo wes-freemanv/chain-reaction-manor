@@ -37,7 +37,8 @@ export function createHud(
       const a = document.createElement('a');
       // Query-style URLs (dev) use query links, since ?level beats the hash; hosted builds
       // only keep the hash.
-      const target = l.id === 'editor' ? 'editor' : `level=${encodeURIComponent(l.id)}`;
+      const target =
+        l.id === 'editor' || l.id === 'freestyle' ? l.id : `level=${encodeURIComponent(l.id)}`;
       a.href = location.search ? `?${target}` : `#${l.id}`;
       a.textContent = l.name;
       a.tabIndex = -1;

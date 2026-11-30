@@ -10,7 +10,7 @@
 
 ## Current milestone
 
-- [07 — Freestyle](milestones/07-freestyle.md): **in-progress** (branch `m07-freestyle`).
+- [07 — Freestyle](milestones/07-freestyle.md): **in-progress**, 4/5 AC (branch `m07-freestyle`, PR open). Open: the user playtest (building and sharing devices is fun and easy).
 - [06 — Dev level builder](milestones/06-dev-level-builder.md): **done** (playtest passed 2026-11-30). Merged to `main` (PR 5).
 - [05 — Fun parts and goals](milestones/05-fun-parts-and-goals.md): **done** (playtest passed 2026-11-30, friction and positioning confirmed). Merged to `main` (PR 4).
 - [04](milestones/04-materials-and-ball-family.md): **done** (playtest passed 2026-11-30; ping-pong hit tuned to quadratic drag).
@@ -20,6 +20,11 @@
 
 ## Last action
 
+- **Milestone 07 (red → green):**
+  - Freestyle mode (`?freestyle` / `#freestyle`, HUD button): every part unlimited, goals included, plank resize
+  - My devices panel saving to the browser (`src/game/device-store.ts`)
+  - share codes `CRM1.…` (`src/levels/share-code.ts`)
+- **Milestone 06 closed** (PR 5 merged).
 - **Milestone 06 (red → green):**
   - level file format with validation (`src/levels/level-io.ts`)
   - `*.level.json` loader
@@ -60,7 +65,7 @@ Earlier this session:
 
 ## Next step
 
-0. **User playtest** of milestone 06: run `npm run dev`, open `?editor`, build a small level with a bell and a 3-part tray, Save, then play `?level=<id>`. Then ask Claude to tweak the saved file by hand.
+0. **User playtest** of milestone 07: build a device in Freestyle, save it, reopen the page and load it, then share it by code into a private window.
 
 0. User: listen to the ding on the hosted page; tune `BELL_*` in `src/audio/bell.ts` if needed. Merge PR 4 (milestone 05) to `main`.
 
