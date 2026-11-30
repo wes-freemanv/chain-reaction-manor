@@ -82,6 +82,9 @@ All entries below come from the original design brief (2026-11-29) and were defe
 
 ## Polish & juice
 
+- [ ] Renderer warm-up before the first Run — pre-compile shaders (`renderer.compile`) and let a few frames settle so the first run never hitches. User saw a brief hitch during initial page load in the milestone 01 playtest.
+  - Source: milestone 01 playtest 2026-11-29 · Size: S · Value: S
+
 - [ ] Gamepad rumble / haptics scaled by impact impulse.
   - Source: milestone planning 2026-11-29 (deferred out of milestone 03) · Size: S · Value: S
 

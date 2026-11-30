@@ -54,10 +54,10 @@ Prove the load-bearing claim of ADR-0001: a fixed test machine produces a **bit-
 - [x] Building the fixture with its part list shuffled gives the same hash as building it sorted — test: `tests/determinism/golden.test.ts::creation order is independent of input order`
 - [x] The Node hashes at steps 120, 600 and 1200 match `tests/golden/domino-run.json`, and match again after a rebuild in the same process — test: `tests/determinism/golden.test.ts::matches golden hash in Node`
 - [x] Headless Chromium hashes match the golden file — test: `scripts/determinism-browser.mjs --browser chromium`
-- [ ] Firefox hashes match the golden file — verified by user: open `tests/browser/determinism.html` in Firefox on another device and confirm **✓ PASS**. (User decision 2026-11-29: the automated run is blocked by dev-machine RAM, see the progress log. The automated runner `npm run test:determinism:firefox` stays available for machines with enough memory.)
+- [ ] Firefox hashes match the golden file — verified by user: open the standalone `output/determinism-check.html` (built by `npm run build:determinism-check`; it works from `file://` with no server) in Firefox on another device and confirm **✓ PASS**. (User decision 2026-11-29: the automated run is blocked by dev-machine RAM, see the progress log. The automated runner `npm run test:determinism:firefox` stays available for machines with enough memory.)
 - [x] `npm run lint` fails on a planted `Math.random()` and a planted `import 'three'` in a sim fixture file, and passes on the real `src/sim/` — test: `tests/lint/sim-rules.test.ts::sim determinism rules fire`
 - [x] In the dev build, the R key rebuilds, and the end-of-run hash shown by `render_game_to_text()` equals the golden step-1200 hash — test: `scripts/smoke-boot.mjs` (extended)
-- [ ] Motion looks smooth at 60 Hz and above, with no stutter or jitter from interpolation — verified by user playtest
+- [x] Motion looks smooth at 60 Hz and above, with no stutter or jitter from interpolation — verified by user playtest (2026-11-29: smooth once the page finished loading; a brief hitch during initial load is attributed to shader compilation and dev-mode module loading on the Chromebook. Warm-up work is in the backlog.)
 
 ## Exit condition
 
@@ -92,3 +92,4 @@ User runs `npm test` and `npm run test:determinism` (Chromium) and both pass, an
 - **Self-reporting determinism page:** `tests/browser/determinism.html` now runs on load and shows ✓/✗ per checkpoint. It falls back to a pure-JS SHA-256 (`tests/browser/sha256.ts`, verified against WebCrypto in `tests/unit/sha256.test.ts`) on non-secure origins such as a LAN IP, where `crypto.subtle` is unavailable.
 - **Runner fixes:** startup waits raised (Chromium 60 s, Firefox 120 s). Browser profiles moved from `/tmp` (RAM-backed tmpfs here) to `~/.cache/crm-browser-profiles`, because runs killed by `timeout` had leaked ~115 MB of profiles into RAM. That leak was what made Chromium briefly fail to start.
 - `npm run test:determinism` = Chromium. `npm run test:determinism:firefox` = Firefox (needs a machine with more free RAM).
+- **Standalone check file:** `npm run build:determinism-check` writes `output/determinism-check.html` (4.2 MB, everything inlined). It was verified from `file://` in headless Chromium: ✓ PASS. This replaced the LAN-URL instructions, which needed port forwarding and the Chromebook's real IP.

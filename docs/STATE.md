@@ -10,7 +10,7 @@
 
 ## Current milestone
 
-[01 — Sim core runs deterministically on the 2.5D plane](milestones/01-deterministic-sim-core.md): **in-progress**. 8/10 AC done. Open: Firefox manual check and smoothness playtest, both waiting on the user.
+[01 — Sim core runs deterministically on the 2.5D plane](milestones/01-deterministic-sim-core.md): **in-progress**. 9/10 AC done. Open: the Firefox manual check (user).
 
 ## Last action
 
@@ -24,9 +24,8 @@ Results: Node and headless Chromium 158 match the golden hash. Automated Firefox
 
 ## Next step
 
-1. User: Firefox manual check (open the determinism page in Firefox on another device and confirm ✓ PASS).
-2. User: smoothness playtest of `npm run dev` at 60 Hz+, and the exit condition (watch the run, press R, confirm the HUD shows ✓ golden).
-3. Then tick the two ACs, set milestone 01 to done, and start milestone 02.
+1. User: copy `~/determinism-check.html` (also at `output/determinism-check.html`) to another device and open it in Firefox; it should show ✓ PASS. The smoothness playtest passed on 2026-11-29.
+2. Then tick the Firefox AC, set milestone 01 to done, and start milestone 02.
 
 ## Blockers
 

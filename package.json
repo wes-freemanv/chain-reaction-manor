@@ -15,7 +15,8 @@
     "test": "node --test \"tests/unit/**/*.test.ts\" \"tests/determinism/**/*.test.ts\" \"tests/lint/**/*.test.ts\"",
     "golden:update": "node tests/determinism/update-golden.ts",
     "test:determinism": "node scripts/determinism-browser.mjs --browser chromium",
-    "test:determinism:firefox": "node scripts/determinism-browser.mjs --browser firefox"
+    "test:determinism:firefox": "node scripts/determinism-browser.mjs --browser firefox",
+    "build:determinism-check": "node scripts/build-determinism-standalone.mjs"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
