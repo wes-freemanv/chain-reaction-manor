@@ -204,6 +204,10 @@ body {
 }
 
 /* Level editor panel (milestone 06). */
+.editor-panel,
+.editor-panel * {
+  box-sizing: border-box;
+}
 .editor-panel {
   position: fixed;
   top: 0;
@@ -211,6 +215,7 @@ body {
   bottom: 0;
   width: var(--editor-w);
   overflow-y: auto;
+  overflow-x: hidden;
   padding: 14px 16px;
   border-left: 1px solid #4a3626;
   background: #2a1f17;
@@ -286,7 +291,8 @@ body {
   cursor: pointer;
 }
 .editor-panel button#editor-copy,
-.editor-panel button#editor-load {
+.editor-panel button#editor-load,
+.editor-panel button.quiet {
   background: #4a3626;
   color: #f1e4c8;
 }
@@ -320,4 +326,32 @@ body.editor .ui {
 }
 .ui.editor-mode .tray-card {
   width: 66px;
+}
+
+/* Freestyle "My devices" list (milestone 07). */
+.freestyle-devices {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.freestyle-devices li {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  padding: 5px 0;
+  border-top: 1px solid #4a3626;
+}
+.freestyle-devices li span {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.freestyle-devices li.empty {
+  opacity: 0.7;
+}
+.freestyle-devices button {
+  padding: 4px 10px;
+}
+.editor-panel button.danger {
+  color: #ff8a7a;
 }

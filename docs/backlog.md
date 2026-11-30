@@ -63,7 +63,7 @@ All entries below come from the original design brief (2026-11-29) and were defe
   - Source: design brief · Size: L · Value: L
 - [ ] Checkpoint flags — re-run a long chain from a mid-stage checkpoint.
   - Source: design brief · Size: M · Value: M · Notes: builds on scrubber snapshots.
-- [x] Sandbox mode with every unlocked part. → **Freestyle mode**, planned as milestone 07 once 06 ships (reuses the level builder).
+- [x] Sandbox mode with every unlocked part. → milestone 07-freestyle.md (Freestyle mode, reuses the level builder).
   - Source: design brief; user 2026-11-30 ("a freestyle option for players to create their own devices") · Size: M · Value: L
 
 - [ ] Undo / redo in build mode — Ctrl+Z / Ctrl+Y (gameplan controls table), not bound on gamepad in v1.

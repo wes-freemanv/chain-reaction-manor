@@ -15,6 +15,7 @@ import { jsonLevels } from './levels/json-levels.ts';
 import type { LevelDef } from './levels/types.ts';
 import { editorLevel, exportLevel, loadLevel } from './game/editor.ts';
 import { createEditorPanel } from './ui/editor-panel.ts';
+import { createFreestylePanel } from './ui/freestyle-panel.ts';
 import { createSceneView, type DrawPart } from './render/scene.ts';
 import { attachKeyboardMouse } from './input/keyboard-mouse.ts';
 import { createTray } from './ui/tray.ts';
@@ -76,16 +77,19 @@ async function boot() {
   const LEVELS: Record<string, LevelDef> = { ...BUILT_IN_LEVELS, ...jsonLevels() };
   const query = new URLSearchParams(location.search);
   const hash = location.hash.length > 1 ? decodeURIComponent(location.hash.slice(1)) : '';
-  const editing = query.has('editor') || hash === 'editor' || hash.startsWith('editor=');
-  const requested =
-    query.get('level') ?? (hash.startsWith('editor=') ? hash.slice(7) : editing ? null : hash);
+  const freestyle = query.has('freestyle') || hash === 'freestyle';
+  const editing =
+    freestyle || query.has('editor') || hash === 'editor' || hash.startsWith('editor=');
+  const requested = freestyle
+    ? null
+    : (query.get('level') ?? (hash.startsWith('editor=') ? hash.slice(7) : editing ? null : hash));
   const levelId = requested || DEFAULT_LEVEL_ID;
   window.addEventListener('hashchange', () => location.reload());
   // The editor opens the requested level, or a blank one; play mode falls back to the default.
   const draft: LevelDef = editing
     ? (requested && LEVELS[requested]) || blankLevel()
     : (LEVELS[levelId] ?? LEVELS[DEFAULT_LEVEL_ID]);
-  const level = editing ? editorLevel() : draft;
+  const level = freestyle ? editorLevel('freestyle', 'Freestyle') : editing ? editorLevel() : draft;
 
   const R = await initRapier();
   const bus = new EventBus<GameEvents>();
@@ -109,19 +113,28 @@ async function boot() {
       name: l.name,
       current: !editing && l.id === level.id,
     })),
-    { id: 'editor', name: 'Level editor', current: editing },
+    { id: 'freestyle', name: 'Freestyle', current: freestyle },
+    { id: 'editor', name: 'Level editor', current: editing && !freestyle },
   ]);
-  const editorPanel = editing
-    ? createEditorPanel(document.body, draft, {
-        canSave: import.meta.env.DEV,
-        current: (meta) => exportLevel(game.build, meta),
-        load: (l) => {
-          if (game.mode.kind !== 'build') game.dispatch({ type: 'reset' });
-          game.build.clear();
-          loadLevel(game.build, l);
-        },
-      })
-    : null;
+  /** Replaces the board with a level's parts (editor Load, Freestyle load/New/paste). */
+  const loadBoard = (l: LevelDef) => {
+    if (game.mode.kind !== 'build') game.dispatch({ type: 'reset' });
+    game.build.clear();
+    loadLevel(game.build, l);
+  };
+  if (freestyle)
+    createFreestylePanel(document.body, {
+      current: (name) => exportLevel(game.build, { id: 'device', name, tray: [] }),
+      load: (l) => loadBoard(l ?? blankLevel()),
+    });
+  const editorPanel =
+    editing && !freestyle
+      ? createEditorPanel(document.body, draft, {
+          canSave: import.meta.env.DEV,
+          current: (meta) => exportLevel(game.build, meta),
+          load: loadBoard,
+        })
+      : null;
   const input = attachKeyboardMouse({
     target: view.canvas,
     screenToBoard: view.screenToBoard,
@@ -269,6 +282,7 @@ async function boot() {
         })),
         levelParts: level.parts.length,
         editor: editorPanel ? { active: true, ...editorPanel.meta() } : null,
+        freestyle: freestyle ? { active: true } : null,
         holding: b.holding
           ? {
               mode: b.holding.mode,

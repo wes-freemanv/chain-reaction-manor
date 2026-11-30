@@ -2,7 +2,7 @@
 
 ## Status
 
-in-progress
+done (2026-11-30)
 
 ## Objective
 
@@ -60,7 +60,7 @@ A dev level builder (`?editor`, or `#editor` on hosted builds) so the user and C
 - [x] Resize changes a plank's width/height in 10 mm steps, is refused when it would overlap, and does nothing to loose parts — test: `tests/unit/editor.test.ts::resize`
 - [x] Goals placed in the editor count for Works on a test run — test: `tests/unit/editor.test.ts::editor goals count`
 - [x] In the browser: open `?editor`, place a plank, a ball and a bell, set a tray, and Save. The file appears in `src/levels/`, and `?level=<id>` loads it with the same parts and tray, playable through Run → Reset. Typing in the id field doesn't trigger game keys — test: `tests/browser/editor.mjs`
-- [ ] Authoring a level feels quick, and the saved file is easy to read and hand-edit — verified by user playtest
+- [x] Authoring a level feels quick, and the saved file is easy to read and hand-edit — verified by user playtest 2026-11-30 ("feels good now")
 
 ## Exit condition
 
