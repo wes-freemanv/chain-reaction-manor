@@ -14,7 +14,14 @@ test('material table is complete', () => {
   ]);
   for (const id of MATERIAL_IDS) {
     const m = MATERIALS[id];
-    for (const k of ['density', 'friction', 'restitution', 'rolling', 'linearDamping'] as const) {
+    for (const k of [
+      'density',
+      'friction',
+      'restitution',
+      'rolling',
+      'linearDamping',
+      'airDrag',
+    ] as const) {
       assert.ok(Number.isFinite(m[k]) && m[k] >= 0, `${id}.${k} is a non-negative number`);
     }
     assert.ok(m.label.length > 0, `${id} has a label`);

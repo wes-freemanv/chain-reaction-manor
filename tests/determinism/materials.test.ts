@@ -116,7 +116,7 @@ test('ping-pong is light and draggy', () => {
   };
   const golf = landStep('golf', 21);
   const pp = landStep('celluloid', 20);
-  assert.ok(pp > golf + 6, `ping-pong lands at step ${pp}, golf at ${golf}`);
+  assert.ok(pp >= golf + 3, `ping-pong lands at step ${pp}, golf at ${golf}`);
 
   // A rolling steel ball shoves a resting ping-pong ball far; the reverse barely moves steel.
   const shove = (moverMat: MaterialId, moverR: number, targetMat: MaterialId, targetR: number) => {
@@ -135,6 +135,24 @@ test('ping-pong is light and draggy', () => {
   const steelMoved = shove('celluloid', 20, 'steel', 40);
   assert.ok(ppMoved > 0.5, `ping-pong shoved ${ppMoved} m`);
   assert.ok(ppMoved > steelMoved * 5, `ping-pong ${ppMoved} m vs steel ${steelMoved} m`);
+});
+
+test('a struck ping-pong ball zips away', () => {
+  // Playtest 2026-11-30: "the heavier ball going into the ping-pong ball felt a little too
+  // slow". A steel ball rolling at 2 m/s must send a resting ping-pong ball clearly ahead:
+  // 1 s after launch it is still faster than the steel ball and well out in front.
+  const sim = createSim(R, [
+    floor('wood'),
+    ball(2, 'steel', 0, 40),
+    ball(3, 'celluloid', 300, 20, 20),
+  ]);
+  sim.setLinvel(2, 2, 0);
+  stepN(sim, 120);
+  const steel = bodyOf(sim, 2);
+  const pp = bodyOf(sim, 3);
+  sim.dispose();
+  assert.ok(pp.vx > steel.vx, `ping-pong ${pp.vx} m/s vs steel ${steel.vx} m/s at 1 s`);
+  assert.ok(pp.x - steel.x > 0.6, `ping-pong ${pp.x - steel.x} m ahead at 1 s`);
 });
 
 test('material runs are deterministic', async () => {

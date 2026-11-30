@@ -53,6 +53,7 @@ export function createSim(R: Rapier, parts: readonly PartSpec[], opts: SimOption
     snapshots,
     step() {
       applyRollingResistance(built);
+      applyAirDrag(built);
       built.world.step();
       stepCount += 1;
       if (checkpoints.has(stepCount)) snapshots.set(stepCount, built.world.takeSnapshot());
@@ -133,4 +134,21 @@ function touching(built: BuiltWorld, b: BuiltBody, other: BuiltBody['collider'])
     }
   });
   return hit;
+}
+
+/**
+ * Quadratic air drag (a = -c |v| v) for materials with airDrag > 0, e.g. ping-pong balls.
+ * Linear damping overstates drag at low speed, which made a struck ping-pong ball crawl
+ * (playtest 2026-11-30). Bodies in ID order; sqrt is exactly specified, so this stays
+ * deterministic.
+ */
+function applyAirDrag(built: BuiltWorld): void {
+  for (const b of built.bodies) {
+    const c = b.spec.mat ? MATERIALS[b.spec.mat].airDrag : 0;
+    if (c <= 0 || !b.body.isDynamic() || b.body.isSleeping()) continue;
+    const v = b.body.linvel();
+    const speed = Math.sqrt(v.x * v.x + v.y * v.y);
+    const f = Math.max(0, 1 - c * speed * SIM_DT);
+    b.body.setLinvel({ x: v.x * f, y: v.y * f, z: v.z * f }, false);
+  }
 }
