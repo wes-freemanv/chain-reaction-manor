@@ -46,7 +46,7 @@ none
 
 ## Notes for next session
 
-- Work is on branch `m04-materials-ball-family` (pushed to origin), not yet merged to `main`.
+- Work is on branch `m04-materials-ball-family`, not yet merged to `main`. The 2026-11-30 cloud session could not push (no Claude GitHub App write access). The commits were shipped as `chain-reaction-manor-m04.bundle`; apply them with `git fetch <bundle> m04-materials-ball-family`.
 - **Cloud container:** Chrome is at `/opt/pw-browsers/chromium-1243/chrome-linux64/chrome`. Set `CHROME_PATH` to it for `npm run smoke`, `test:browser` and `test:determinism`. The CDP launchers add `--no-sandbox` only when running as root.
 - **Low-RAM ChromeOS dev machine** (user's own): ~2.7 GB total, `/tmp` is RAM-backed. Use `npm install --no-audit --no-fund --maxsockets=2`. Chrome for Testing is at `~/.cache/chrome-for-testing/chrome-headless-shell-linux64/chrome-headless-shell`, Firefox at `~/.cache/firefox-release/firefox/firefox`.
 - **Golden hash:** specs without `mat` use the milestone 01 primitive tuning. Never add `mat` to `src/sim/fixtures/domino-run.ts` without a deliberate `golden:update`.
