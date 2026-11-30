@@ -11,12 +11,36 @@ Make a simple thing happen in the most delightful way you can. Chain Reaction Ma
 v1 contains **World 1 (The Garage) only**. It proves the core loop and every load-bearing system, and leaves no content stubs.
 
 - **8–10 levels** following the four-beat rhythm: Introduce → Develop → Twist → Master (capstone).
-- **Parts (gravity family plus a taste of elastic):** ball (wood, steel, rubber), ramp/plank, domino, funnel, chute/curved track, spring/bumper, and fixed level props (shelves, walls). Level goal objects: bell, cup, button, plant pot.
-- **Materials:** wood, steel, rubber, ice and felt, each with its own friction and restitution. Swapping a material is a real decision.
+- **Parts (gravity family plus a taste of elastic):**
+  - Balls: wood, steel and rubber; **golf ball**; **ping-pong ball** (added 2026-11-30).
+  - Also: ramp/plank, domino, funnel, chute/curved track, spring/bumper, and fixed level props (shelves, walls).
+  - Level goal objects: bell, cup, button, plant pot.
+- **Materials:** wood, steel, rubber, ice and felt, each with its own friction, bounce and rolling resistance. Swapping a material is a real decision. Golf balls (urethane) and ping-pong balls (celluloid) have fixed materials. See *Materials* below and [milestone 04](milestones/04-materials-and-ball-family.md).
 - **Systems:** build mode, Run, instant Reset, timeline scrubber with slow-mo, energy ribbon overlay, Works/Elegance/Spectacle medals, Robustness seal, near-miss replay, hint ghost, optional snap-to-grid, replay/share codes, save progress locally.
 - **Narrative:** a light touch. The Garage is the first room of the mansion and comes back to life (lights on, machinery idling) as levels are solved.
 
 Everything else in the full design (worlds 2–9, blueprints, discovery unlocks, online play, etc.) is recorded in [`backlog.md`](backlog.md) and is **out of scope for v1**.
+
+## Materials
+
+Like-on-like targets below. Mixed pairs combine multiplicatively from per-material square-root coefficients, so they land between the two.
+
+| Material | Feel | Friction | Bounce | Rolling resistance | Notes |
+|---|---|---|---|---|---|
+| Wood | honest, middling | medium | medium-low | low | default for most parts |
+| Steel | heavy, clinks | medium-low | medium | very low | dense: plows through light parts |
+| Rubber | grippy, bouncy | high | high | medium | |
+| Ice | slippery | very low | low | almost none | anything slides on it |
+| Felt | dead, grabby | high | very low | very high | stops balls fast |
+| Golf (fixed) | zippy | medium | high | low | r 21 mm, ~46 g |
+| Celluloid / ping-pong (fixed) | floaty | medium | high | low | r 20 mm, 2.7 g, hollow, air drag. Drifts and gets shoved around by heavier parts |
+
+## Later in the game (post-Garage; see backlog)
+
+- **The manor as 3D rooms built from 2.5D boards** ([ADR-0002](architectural-decisions/0002-3d-room-of-2-5d-boards.md)): each room is a full 3D space, and machines are built on flat boards (walls, workbench, shelves) linked by handoff portals.
+- **Vehicles and tracks:** unlockable 1:64-scale toy race cars, called **Vehicles** in game. Original designs, powered only by gravity, running on snap-together tracks (straights, curves, loops, jumps) and able to hand off between boards.
+- **Level builder** (dev tool first, [milestone 06](milestones/06-dev-level-builder.md)): we author levels in game and export level files to co-edit.
+- **Freestyle mode:** players build their own devices with every unlocked part, reusing the level builder.
 
 ## Core gameplay loop
 
@@ -103,7 +127,7 @@ Placed parts ease into position with small spring animations. The cursor and sel
 
 - **Not a physics textbook.** No text-box tutorials. Teaching happens through level layout. Physics explanations live only in the optional Inventor's Notebook (post-v1).
 - **No timers or fail states.** No visible countdowns, lives or punishment. Failure is only ever funny and informative.
-- **Not open-world 3D.** The plane stays readable. No free camera orbit, and no full 3D physics puzzles.
+- **Not free-form 3D physics.** Rooms are 3D, but every machine is built on readable 2.5D boards ([ADR-0002](architectural-decisions/0002-3d-room-of-2-5d-boards.md), amended 2026-11-30). No free camera orbit while building, and no full 3D physics puzzles.
 - **No non-deterministic shortcuts.** Nothing random in the sim, and no frame-rate-dependent physics. If a feature can't be deterministic, it doesn't ship.
 - **v1 has no online services.** No accounts, servers or live leaderboards.
 

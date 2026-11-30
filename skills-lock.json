@@ -1,0 +1,12 @@
+{
+  "version": 2,
+  "skills": {
+    "make-game": {
+      "source": "opusgamelabs/game-creator",
+      "commit": "53676bd2a524989745ce7cbd4128c17e8a20dd3d",
+      "sourceType": "github",
+      "skillPath": "skills/make-game/SKILL.md",
+      "computedHash": "bbea741aa3a17172bed90ef5394454c949cc466c5b5f2c7b87b885d4ec7f876f"
+    }
+  }
+}

@@ -37,7 +37,7 @@ Make the gamepad a first-class device, as the gameplan requires ("snappy and pre
 ## Dependencies
 
 - **Depends on:** milestone 02 (action layer, Build ⇄ Run, tray, placement).
-- **Blocks:** the parts/materials/levels milestone (its controls are specified for both devices).
+- **Blocks:** nothing now. Reordered on 2026-11-30 at the user's request: milestones 04 (materials), 05 (fun parts and goals) and 06 (level builder) come first. Pick this up after 06, and add gamepad bindings for material swap (X radial) and the editor then.
 
 ## Acceptance criteria
 

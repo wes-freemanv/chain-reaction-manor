@@ -63,8 +63,8 @@ All entries below come from the original design brief (2026-11-29) and were defe
   - Source: design brief · Size: L · Value: L
 - [ ] Checkpoint flags — re-run a long chain from a mid-stage checkpoint.
   - Source: design brief · Size: M · Value: M · Notes: builds on scrubber snapshots.
-- [ ] Sandbox mode with every unlocked part.
-  - Source: design brief · Size: M · Value: L
+- [x] Sandbox mode with every unlocked part. → **Freestyle mode**, planned as milestone 07 once 06 ships (reuses the level builder).
+  - Source: design brief; user 2026-11-30 ("a freestyle option for players to create their own devices") · Size: M · Value: L
 
 - [ ] Undo / redo in build mode — Ctrl+Z / Ctrl+Y (gameplan controls table), not bound on gamepad in v1.
   - Source: milestone planning 2026-11-29 (deferred out of milestone 02) · Size: S · Value: M
@@ -73,6 +73,16 @@ All entries below come from the original design brief (2026-11-29) and were defe
 
 - [ ] Sim `contact` events — emit contact events (Rapier collision events) from the sim, for audio, the energy ribbon and chain-link scoring.
   - Source: milestone 02 planning 2026-11-29 (deferred from milestone 02) · Size: S · Value: M · Notes: enabling `ActiveEvents` changes collider flags, which changes the world snapshot, so the milestone 01 golden hash must be regenerated deliberately in the same change.
+
+- [ ] Vehicles and tracks: unlockable 1:64 toy race cars, named "Vehicle" in game (no trademarked names), moved by gravity only, on snap-together tracks (straight, curve, loop, jump, launcher ramp), able to cross boards through handoff portals.
+  - Source: user 2026-11-30 ("unlockable hotwheels sized race cars (only controlled by gravity) and tracks later in the game") · Size: L · Value: L
+  - Notes: a compound rigid body (chassis + 4 wheel colliders, low rolling resistance). Depends on milestone 04 materials and ADR-0002 for multi-board runs.
+- [ ] Multi-board 3D garage room: the Garage rendered as a full 3D room made of several 2.5D boards, with a camera flythrough between them and deterministic handoff portals.
+  - Source: user 2026-11-30 ("eventually build into a whole 3D room") · Size: L · Value: L · Notes: ADR-0002. The level format gains `boards`.
+- [ ] Make it a lot more fun: overall fun pass driven by playtests (tracked through the playtest ACs of milestones 04 and 05, then `/design-game`).
+  - Source: user 2026-11-30 · Size: M · Value: L
+- [x] Spring/bumper, funnel, curved chute, bell/cup goals → milestone 05-fun-parts-and-goals.md
+  - Source: gameplan v1 parts list; ordering confirmed by user 2026-11-30 · Size: M · Value: L
 
 ## Online (post-v1)
 
@@ -103,8 +113,8 @@ All entries below come from the original design brief (2026-11-29) and were defe
 
 ## Tooling & QA
 
-- [ ] In-game level editor for authoring levels (dev-only first).
-  - Source: ADR-0001 consequences · Size: M · Value: M
+- [x] In-game level editor for authoring levels (dev-only first). → milestone 06-dev-level-builder.md
+  - Source: ADR-0001 consequences; user 2026-11-30 ("a level builder, so we can vibecode each level together") · Size: M · Value: L
 
 ## Open questions
 
