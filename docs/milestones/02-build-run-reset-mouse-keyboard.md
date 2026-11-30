@@ -67,5 +67,5 @@ User places a ball on the ledge and a plank as a ramp beneath it using the mouse
 
 ## Notes
 
-- Grid cells are integer coordinates (0.1 m). Positions stay integers until `buildWorld` converts them, which keeps part lists exactly serializable for replay codes later.
+- Positions are integer millimetres (set in milestone 01). Grid snap rounds to multiples of 100 mm, and snap-off (Shift) keeps 1 mm resolution. Positions stay integers until `buildWorld` converts them, which keeps part lists exactly serializable for replay codes later.
 - Part IDs are assigned by a monotonic counter in the build state, never derived from time, and deleted IDs are never reused within a build.

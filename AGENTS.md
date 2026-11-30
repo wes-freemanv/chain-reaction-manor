@@ -10,7 +10,7 @@ This project follows the [`make-game`](https://github.com/OpusGameLabs/game-crea
 - **Pitch:** Make a simple thing happen in the most delightful way you can. A deterministic 2.5D physics puzzler about building Rube Goldberg machines in a dead inventor's mansion, scored separately on engineer's **Elegance** and showman's **Spectacle**.
 - **Genre / type:** 2.5D physics construction puzzler (v1 = "The Garage" vertical slice, 8–10 levels)
 - **Engine:** Three.js 0.187.0 (rendering) + Rapier 3D 0.21.0 deterministic WASM build (`@dimforge/rapier3d-deterministic-compat`), bundled with Vite 8
-- **Language:** TypeScript 7 (strict)
+- **Language:** TypeScript 6.0 (strict). Held below 6.1 for typescript-eslint; see `docs/tech.md`.
 - **Target platform:** Browser (itch.io, modern desktop browsers) and desktop via Electron (Steam)
 
 ## Hard gate: no code before plan
@@ -52,7 +52,8 @@ Full detail and rationale: `docs/tech.md` → "Architecture (core rules)" and "R
 - **Reset rebuilds from the part list**, not from a physics-world restore. The timeline scrubber uses `world.takeSnapshot()` keyframes.
 - **Event bus.** The sim emits events (`contact`, `goalHit`, `chainLink`, `nearMiss`, `runEnded`). Render, audio and UI subscribe.
 - **Input abstraction.** Mouse/keyboard and gamepad map to semantic actions. Gameplay code only sees actions.
-- **Constants.** Tuning numbers live in `src/sim/constants.ts` (SCREAMING_SNAKE, SI units, 1 grid cell = 0.1 m). No magic numbers in sim logic.
+- **Constants.** Tuning numbers live in `src/sim/constants.ts` (SCREAMING_SNAKE). No magic numbers in sim logic.
+- **Integer build state.** Part specs use integer millimetres and integer degrees, and rotations come from the generated angle table. No floats or trig in the serializable build.
 - **File-per-part.** Each part type is `src/sim/parts/<part>.ts` + `src/render/parts/<part>.ts` + an inventory entry.
 - **`window.render_game_to_text()`** returns a JSON snapshot of game state for agent inspection (dev builds only).
 - **`window.advanceTime(ms)`** steps the sim deterministically by `round(ms / 1000 / SIM_DT)` fixed steps (dev builds only).
@@ -63,8 +64,10 @@ Full detail and rationale: `docs/tech.md` → "Architecture (core rules)" and "R
 - **Type check:** `npm run typecheck`
 - **Build:** `npm run build` (`tsc && vite build`; the >500 kB chunk warning comes from Rapier's embedded WASM and is expected)
 - **Boot smoke test:** `CHROME_PATH=<chrome binary> npm run smoke` with the dev server running. Fails on any console error. On the dev machine, `CHROME_PATH=~/.cache/chrome-for-testing/chrome-headless-shell-linux64/chrome-headless-shell`.
-- **Tests:** n/a yet (`node --test` unit and determinism tests arrive with the sim-core milestone)
-- **Lint / format:** n/a yet (ESLint + Prettier, with the `sim/` determinism lint rules, arrive with the sim-core milestone)
+- **Tests:** `npm test` (`node --test`: unit, Node determinism and lint-rule tests)
+- **Cross-browser determinism:** `npm run test:determinism` with the dev server running (Chromium + Firefox vs the golden hash)
+- **Golden hash:** `npm run golden:update`. Only regenerate it deliberately: a changed golden means replay codes break.
+- **Lint / format:** `npm run lint`, `npm run format` / `npm run format:check`
 
 ## Live iterate (after every code change)
 
@@ -111,4 +114,4 @@ If the skill is missing or didn't trigger this session:
 
 ## Last regenerated
 
-2026-11-29 by Claude / make-game scaffold. Regenerate when the engine, primary commands, or architecture rules change. The doc-drift audit will flag staleness.
+2026-11-29 by Claude / make-game scaffold; updated during milestone 01 (TS 6, test/lint commands). Regenerate when the engine, primary commands, or architecture rules change. The doc-drift audit will flag staleness.
