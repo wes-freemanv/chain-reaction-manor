@@ -10,11 +10,12 @@
 
 ## Current milestone
 
-- [05 — Fun parts and goals](milestones/05-fun-parts-and-goals.md): **done** (playtest passed 2026-11-30: the machine reaches WORKS!). Branch `m05-fun-parts-goals`, PR 4, not merged yet.
+- [06 — Dev level builder](milestones/06-dev-level-builder.md): **in-progress** (branch `m06-dev-level-builder`).
+- [05 — Fun parts and goals](milestones/05-fun-parts-and-goals.md): **done** (playtest passed 2026-11-30, friction and positioning confirmed). Merged to `main` (PR 4).
 - [04](milestones/04-materials-and-ball-family.md): **done** (playtest passed 2026-11-30; ping-pong hit tuned to quadratic drag).
 - [01](milestones/01-deterministic-sim-core.md): still **in-progress**, 9/10. Open: the manual Firefox check (`tests/browser/determinism.html` self-reports ✓/✗).
 - [02](milestones/02-build-run-reset-mouse-keyboard.md): **done**.
-- Planned next, in order: [06 dev level builder](milestones/06-dev-level-builder.md) → 07 Freestyle (to be written once 06 ships) → [03 gamepad](milestones/03-gamepad-first-class.md).
+- Planned next, in order: 07 Freestyle (to be written once 06 ships) → [03 gamepad](milestones/03-gamepad-first-class.md).
 
 ## Last action
 

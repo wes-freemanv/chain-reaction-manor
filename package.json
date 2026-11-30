@@ -17,7 +17,7 @@
     "test:determinism": "node scripts/determinism-browser.mjs --browser chromium",
     "test:determinism:firefox": "node scripts/determinism-browser.mjs --browser firefox",
     "build:determinism-check": "node scripts/build-determinism-standalone.mjs",
-    "test:browser": "node tests/browser/build-run-reset.mjs"
+    "test:browser": "node tests/browser/build-run-reset.mjs && node tests/browser/editor.mjs"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
