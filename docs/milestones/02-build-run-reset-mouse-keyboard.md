@@ -77,7 +77,7 @@ User places a ball on the ledge and a plank as a ramp beneath it using the mouse
 | # | Topic | Decision |
 |---|---|---|
 | 1 | After place | Empty hand: one click = one part |
-| 2 | Snapping | 10 cm grid by default, Shift = free (1 mm) |
+| 2 | Snapping | 10 cm grid by default, Shift = free (1 mm). **Changed 2026-11-30:** 1 cm grid plus surface snap for loose parts (milestone 05 playtest) |
 | 3 | Ghost | Translucent copy, green where it fits, red where it overlaps |
 | 4 | Bad drop | Refused, with a quick red shake; the part stays in hand |
 | 5 | Move parts | Click-and-drag; an invalid release springs back |

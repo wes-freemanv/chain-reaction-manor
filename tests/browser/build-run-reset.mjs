@@ -38,11 +38,21 @@ try {
   t.eq(s.mode, 'build', 'starts in build');
   t.eq(
     trayOf(s),
-    { ball: 2, plank: 3, box: 4, domino: 6, 'golf-ball': 2, 'ping-pong-ball': 2 },
-    'initial tray (milestone 04 added domino, golf and ping-pong)',
+    {
+      ball: 2,
+      plank: 3,
+      box: 4,
+      domino: 6,
+      'golf-ball': 2,
+      'ping-pong-ball': 2,
+      bumper: 2,
+      funnel: 1,
+      chute: 1,
+    },
+    'initial tray (04 added domino, golf, ping-pong; 05 added bumper, funnel, chute)',
   );
   const traySlots = await page.evaluate('document.querySelectorAll(".tray-card").length');
-  t.eq(traySlots, 6, 'tray bar shows one card per slot');
+  t.eq(traySlots, 9, 'tray bar shows one card per slot');
 
   // Pick a ball (key 1) and place it on the ledge.
   await page.key('Digit1');
@@ -120,6 +130,58 @@ try {
   await page.screenshot(`${SHOTS}/m04-rubber-bounce.png`);
   await page.key('KeyR');
   t.eq((await page.state()).parts, beforeRun, 'materials survive Run -> Reset');
+
+  // Playtest 2026-11-30: a domino clicked a little above the floor settles onto it and stays
+  // standing when the run starts (it used to drop and fall over).
+  await cameraSettled();
+  await page.key('Digit4');
+  await clickBoard(-2000, 160);
+  s = await page.state();
+  const domino = s.parts.find((p) => p.kind === 'domino');
+  t.ok(domino && domino.y >= 100 && domino.y <= 101, `domino rests on the floor (y ${domino?.y})`);
+  await page.key('Space');
+  await page.advance(1500);
+  s = await page.state();
+  const standing = s.bodies.find((b) => b.id === domino?.id);
+  t.ok(standing && Math.abs(standing.y - 100) < 3, `domino stays standing (y ${standing?.y})`);
+  t.ok(standing && Math.abs(standing.x - -2000) < 3, `domino did not move (x ${standing?.x})`);
+  await page.key('KeyR');
+
+  // Milestone 05 goals: a ball dropped onto the bell rings it and shows WORKS!
+  t.eq(
+    s.goals.map((g) => g.kind),
+    ['bell'],
+    'garage-test has a bell goal',
+  );
+  await cameraSettled(); // the previous Reset eases the camera back; click once it stops
+  await page.key('Digit5'); // golf ball: both tray balls are already placed by now
+  await clickBoard(2750, 700);
+  t.ok(
+    (await page.state()).parts.some((p) => p.kind === 'golf-ball'),
+    'golf ball placed above the bell',
+  );
+  await page.key('Space');
+  await page.advance(2500);
+  s = await page.state();
+  t.eq(s.goals[0].fired, true, 'the bell fired');
+  t.eq(s.works, true, 'works after every goal fired');
+  const sfx = await page.evaluate('JSON.stringify(window.sfx_log?.() ?? null)');
+  const dings = (JSON.parse(sfx) ?? []).filter((e) => e.name === 'bell');
+  t.eq(dings.length, 1, 'the bell dinged once');
+  t.ok(
+    dings[0]?.gain > 0 && dings[0]?.gain <= 1,
+    `ding volume follows the strike (${dings[0]?.gain})`,
+  );
+  t.ok(
+    await page.evaluate('document.querySelector(".hud-works")?.hidden === false'),
+    'WORKS! banner shown',
+  );
+  await page.screenshot(`${SHOTS}/m05-works.png`);
+  await page.key('KeyR');
+  t.ok(
+    await page.evaluate('document.querySelector(".hud-works")?.hidden === true'),
+    'banner hidden after Reset',
+  );
 } catch (e) {
   t.failures.push(String(e.stack ?? e));
 } finally {

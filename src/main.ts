@@ -4,6 +4,7 @@ import { initRapier } from './sim/physics.ts';
 import { checkpointHashes } from './sim/hash.ts';
 import type { BodyState } from './sim/sim.ts';
 import type { PartSpec } from './sim/parts.ts';
+import { worldShapes } from './sim/shapes.ts';
 import { MAX_STEPS_PER_FRAME, MM_PER_M, SIM_DT } from './sim/constants.ts';
 import { EventBus } from './core/event-bus.ts';
 import type { GameEvents } from './core/events.ts';
@@ -14,12 +15,14 @@ import { createSceneView, type DrawPart } from './render/scene.ts';
 import { attachKeyboardMouse } from './input/keyboard-mouse.ts';
 import { createTray } from './ui/tray.ts';
 import { createHud } from './ui/hud.ts';
+import { createSfx, type SfxLogEntry } from './audio/sfx.ts';
 
 declare global {
   interface Window {
     render_game_to_text?: () => string;
     advanceTime?: (ms: number) => void;
     boardToScreen?: (xMm: number, yMm: number) => { x: number; y: number };
+    sfx_log?: () => readonly SfxLogEntry[];
   }
 }
 
@@ -34,11 +37,13 @@ function machineBox(parts: readonly PartSpec[]) {
   let maxY = -Infinity;
   for (const p of parts) {
     if (p.type === 'static-box' && p.hw > FIT_IGNORE_HALF_WIDTH_MM) continue;
-    const r = p.type === 'ball' ? p.r : Math.max(p.hw, p.hh);
-    minX = Math.min(minX, p.x - r);
-    maxX = Math.max(maxX, p.x + r);
-    minY = Math.min(minY, p.y - r);
-    maxY = Math.max(maxY, p.y + r);
+    for (const w of worldShapes(p)) {
+      const r = w.kind === 'circle' ? w.r : Math.max(w.hw, w.hh);
+      minX = Math.min(minX, w.x - r);
+      maxX = Math.max(maxX, w.x + r);
+      minY = Math.min(minY, w.y - r);
+      maxY = Math.max(maxY, w.y + r);
+    }
   }
   return Number.isFinite(minX)
     ? { minX, maxX, minY, maxY }
@@ -107,7 +112,13 @@ async function boot() {
     hashes = {};
     prev = curr = [];
     view.snapTweens(); // parts snap straight back (feel decision 8)
+    view.clearGoals();
     view.camera.endRun();
+  });
+  const sfx = createSfx();
+  bus.on('goalHit', ({ id, kind, speed }) => {
+    view.lightGoal(id);
+    if (kind === 'bell') sfx.bell(speed);
   });
   bus.on('placementRefused', ({ reason }) => {
     if (reason === 'trayEmpty') tray.shake();
@@ -192,6 +203,7 @@ async function boot() {
   requestAnimationFrame(frame);
 
   if (import.meta.env.DEV) {
+    window.sfx_log = () => sfx.log;
     const round = (v: number) => Math.round(v * 10000) / 10000;
     window.render_game_to_text = () => {
       const b = game.build;
@@ -220,6 +232,12 @@ async function boot() {
               valid: b.ghostValid(),
             }
           : null,
+        goals: game.goalIds().map((id) => ({
+          id,
+          kind: level.parts.find((p) => p.id === id)!.type,
+          fired: game.firedGoals.has(id),
+        })),
+        works: game.allGoalsFired(),
         selection: b.selection,
         hover: b.hover,
         snap: b.snap,

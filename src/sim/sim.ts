@@ -2,9 +2,12 @@
 // Reset = rebuild from the part list (tech.md rule 5), never a physics-state restore.
 import type { Rapier } from './physics.ts';
 import type { PartSpec, PartType } from './parts.ts';
-import { buildWorld, type BuiltBody, type BuiltWorld } from './build-world.ts';
+import { buildWorld, type BuiltWorld } from './build-world.ts';
+import { createTriggers, touching, type GoalHit, type Triggers } from './triggers.ts';
 import { MATERIALS } from './materials.ts';
-import { ROLLING_CONTACT_GAP_M, SIM_DT } from './constants.ts';
+import { SIM_DT } from './constants.ts';
+
+export type { GoalHit } from './triggers.ts';
 
 export interface BodyState {
   id: number;
@@ -31,10 +34,17 @@ export interface Sim {
   readonly stepCount: number;
   readonly snapshots: ReadonlyMap<number, Uint8Array>;
   step(): void;
-  /** Sets a body's planar velocity, m/s (test setups and launch-speed level starts). */
-  setLinvel(id: number, vx: number, vy: number): void;
+  /** Sets a body's planar velocity, m/s, and optionally its spin about +Z, rad/s (test
+   * setups and launch-speed level starts). */
+  setLinvel(id: number, vx: number, vy: number, wz?: number): void;
+  /** Angular velocity about +Z, rad/s (tests). */
+  angvelZ(id: number): number;
   rebuild(): void;
   readBodies(): BodyState[];
+  /** Goal part IDs in this world (ascending). */
+  readonly goalIds: readonly number[];
+  /** Goal hits since the last call (each goal fires at most once per run). */
+  takeGoalHits(): GoalHit[];
   /** True when every dynamic body is asleep (vacuously true with none). */
   allDynamicSleeping(): boolean;
   dispose(): void;
@@ -44,6 +54,7 @@ export function createSim(R: Rapier, parts: readonly PartSpec[], opts: SimOption
   const checkpoints = new Set(opts.checkpoints ?? []);
   const snapshots = new Map<number, Uint8Array>();
   let built: BuiltWorld = buildWorld(R, parts);
+  let triggers: Triggers = createTriggers(built);
   let stepCount = 0;
 
   return {
@@ -54,20 +65,36 @@ export function createSim(R: Rapier, parts: readonly PartSpec[], opts: SimOption
     step() {
       applyRollingResistance(built);
       applyAirDrag(built);
+      triggers.beforeStep();
       built.world.step();
+      pinToPlane(built);
       stepCount += 1;
+      triggers.afterStep(stepCount);
       if (checkpoints.has(stepCount)) snapshots.set(stepCount, built.world.takeSnapshot());
     },
-    setLinvel(id, vx, vy) {
+    setLinvel(id, vx, vy, wz) {
       const b = built.bodies.find((e) => e.spec.id === id);
       if (!b) throw new Error(`no body with id ${id}`);
       b.body.setLinvel({ x: vx, y: vy, z: 0 }, true);
+      if (wz !== undefined) b.body.setAngvel({ x: 0, y: 0, z: wz }, true);
+    },
+    angvelZ(id) {
+      const b = built.bodies.find((e) => e.spec.id === id);
+      if (!b) throw new Error(`no body with id ${id}`);
+      return b.body.angvel().z;
     },
     rebuild() {
       built.world.free();
       built = buildWorld(R, parts);
+      triggers = createTriggers(built);
       stepCount = 0;
       snapshots.clear();
+    },
+    get goalIds() {
+      return triggers.goalIds;
+    },
+    takeGoalHits() {
+      return triggers.take();
     },
     readBodies() {
       return built.bodies.map(({ spec, body }) => {
@@ -115,7 +142,7 @@ function applyRollingResistance(built: BuiltWorld): void {
     let k = 0;
     world.contactPairsWith(b.collider, (other) => {
       const rate = (own + (rollingByCollider.get(other.handle) ?? own)) / 2;
-      if (rate > k && touching(built, b, other)) k = rate;
+      if (rate > k && touching(built, b.collider, other)) k = rate;
     });
     if (k <= 0) continue;
     const f = Math.max(0, 1 - k * SIM_DT);
@@ -124,16 +151,6 @@ function applyRollingResistance(built: BuiltWorld): void {
     b.body.setLinvel({ x: v.x * f, y: v.y * f, z: v.z * f }, false);
     b.body.setAngvel({ x: w.x * f, y: w.y * f, z: w.z * f }, false);
   }
-}
-
-function touching(built: BuiltWorld, b: BuiltBody, other: BuiltBody['collider']): boolean {
-  let hit = false;
-  built.world.contactPair(b.collider, other, (manifold) => {
-    for (let i = 0; i < manifold.numContacts(); i++) {
-      if (manifold.contactDist(i) <= ROLLING_CONTACT_GAP_M) hit = true;
-    }
-  });
-  return hit;
 }
 
 /**
@@ -150,5 +167,20 @@ function applyAirDrag(built: BuiltWorld): void {
     const speed = Math.sqrt(v.x * v.x + v.y * v.y);
     const f = Math.max(0, 1 - c * speed * SIM_DT);
     b.body.setLinvel({ x: v.x * f, y: v.y * f, z: v.z * f }, false);
+  }
+}
+
+/**
+ * Keeps material bodies on the board plane (z = 0, no z velocity). They lock only X/Y
+ * rotation, because Rapier drops friction when Z translation is locked as well. Contacts
+ * are all in-plane, so this only removes numerical drift. Bodies in ID order.
+ */
+function pinToPlane(built: BuiltWorld): void {
+  for (const b of built.bodies) {
+    if (!b.spec.mat || !b.body.isDynamic()) continue;
+    const t = b.body.translation();
+    if (t.z !== 0) b.body.setTranslation({ x: t.x, y: t.y, z: 0 }, false);
+    const v = b.body.linvel();
+    if (v.z !== 0) b.body.setLinvel({ x: v.x, y: v.y, z: 0 }, false);
   }
 }

@@ -52,6 +52,8 @@ test('friction decides sliding', () => {
   };
   assert.ok(slid('ice') > 0.3, `slides on ice (${slid('ice')} m)`);
   assert.ok(slid('felt') < 0.01, `holds on felt (${slid('felt')} m)`);
+  // Playtest 2026-11-30: "the block of wood still slides around like it's ice".
+  assert.ok(slid('wood') < 0.01, `holds on wood (${slid('wood')} m)`);
   assert.ok(slid('rubber') < 0.01, `holds on rubber (${slid('rubber')} m)`);
 });
 
@@ -139,20 +141,73 @@ test('ping-pong is light and draggy', () => {
 
 test('a struck ping-pong ball zips away', () => {
   // Playtest 2026-11-30: "the heavier ball going into the ping-pong ball felt a little too
-  // slow". A steel ball rolling at 2 m/s must send a resting ping-pong ball clearly ahead:
-  // 1 s after launch it is still faster than the steel ball and well out in front.
+  // slow". A steel ball rolling at 2 m/s must send a resting ping-pong ball clearly ahead.
+  // Checked 0.5 s after launch: with real friction (fixed the same day) a hollow ball loses
+  // speed spinning up, so the steel ball eventually catches it.
   const sim = createSim(R, [
     floor('wood'),
     ball(2, 'steel', 0, 40),
     ball(3, 'celluloid', 300, 20, 20),
   ]);
-  sim.setLinvel(2, 2, 0);
-  stepN(sim, 120);
+  sim.setLinvel(2, 2, 0, -50); // rolling, as it would arrive off a ramp
+  stepN(sim, 60);
   const steel = bodyOf(sim, 2);
   const pp = bodyOf(sim, 3);
   sim.dispose();
-  assert.ok(pp.vx > steel.vx, `ping-pong ${pp.vx} m/s vs steel ${steel.vx} m/s at 1 s`);
-  assert.ok(pp.x - steel.x > 0.6, `ping-pong ${pp.x - steel.x} m ahead at 1 s`);
+  assert.ok(pp.vx > steel.vx, `ping-pong ${pp.vx} m/s vs steel ${steel.vx} m/s at 0.5 s`);
+  assert.ok(pp.x - steel.x > 0.3, `ping-pong ${pp.x - steel.x} m ahead at 0.5 s`);
+});
+
+test('sliding friction stops a pushed block', () => {
+  // A wood block shoved at 2 m/s along a floor: wood stops it within ~0.5 m, ice lets it glide.
+  const slide = (floorMat: MaterialId) => {
+    const sim = createSim(R, [
+      floor(floorMat),
+      { id: 2, type: 'box', x: 0, y: 50, rot: 0, hw: 50, hh: 50, mat: 'wood' },
+    ]);
+    sim.setLinvel(2, 2, 0);
+    stepN(sim, 240);
+    const b = bodyOf(sim, 2);
+    sim.dispose();
+    return b.x;
+  };
+  const wood = slide('wood');
+  const ice = slide('ice');
+  assert.ok(wood < 0.7, `wood block stops after ${wood} m`);
+  assert.ok(ice > 2, `ice block glides ${ice} m`);
+});
+
+test('balls roll: friction spins them up', () => {
+  // A ball launched sliding on wood starts rolling (|w| r ≈ |v|) within half a second.
+  const sim = createSim(R, [floor('wood'), ball(2, 'wood', 0, 40)]);
+  sim.setLinvel(2, 2, 0);
+  stepN(sim, 60);
+  const b = bodyOf(sim, 2);
+  const w = sim.angvelZ(2);
+  sim.dispose();
+  assert.ok(
+    Math.abs(Math.abs(w) * 0.04 - Math.abs(b.vx)) < 0.05,
+    `rolling: w r ${w * 0.04}, v ${b.vx}`,
+  );
+});
+
+test('material bodies stay on the board plane', () => {
+  const sim = createSim(R, [
+    floor('wood'),
+    { id: 2, type: 'static-box', x: 0, y: 300, rot: 340, hw: 600, hh: 20, mat: 'steel' },
+    ball(3, 'rubber', -400, 600),
+    { id: 4, type: 'box', x: 200, y: 100, rot: 0, hw: 10, hh: 100, mat: 'wood' },
+    { id: 5, type: 'box', x: 250, y: 600, rot: 30, hw: 50, hh: 50, mat: 'wood' },
+    ball(6, 'celluloid', 100, 900, 20),
+  ]);
+  for (let i = 0; i < 600; i++) {
+    sim.step();
+    for (const b of sim.readBodies()) {
+      assert.equal(b.z, 0, `body ${b.id} left the plane at step ${i}`);
+      assert.ok(Math.abs(b.qx) < 1e-9 && Math.abs(b.qy) < 1e-9, `body ${b.id} tilted at ${i}`);
+    }
+  }
+  sim.dispose();
 });
 
 test('material runs are deterministic', async () => {

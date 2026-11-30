@@ -3,6 +3,7 @@
 // the same build is judged identically on every machine.
 import type { PartSpec } from './parts.ts';
 import { angleEntry, wrapDeg } from './angles.ts';
+import { worldShapes } from './shapes.ts';
 import { BOARD_BOUNDS_MM, GRID_MM, PLACEMENT_OVERLAP_TOLERANCE_MM as TOL } from './constants.ts';
 
 /** Rounds to the grid (snap) or to whole mm (free). Never returns -0. */
@@ -34,10 +35,13 @@ interface Box {
   s: number;
 }
 
-function shapeOf(p: PartSpec): Circle | Box {
-  if (p.type === 'ball') return { kind: 'circle', x: p.x, y: p.y, r: p.r };
-  const { sin, cos } = angleEntry(p.rot);
-  return { kind: 'box', x: p.x, y: p.y, hw: p.hw, hh: p.hh, c: cos, s: sin };
+/** A part's shapes on the board (compound parts have several; milestone 05). */
+function shapesOf(p: PartSpec): (Circle | Box)[] {
+  return worldShapes(p).map((w) => {
+    if (w.kind === 'circle') return w;
+    const { sin, cos } = angleEntry(w.rot);
+    return { kind: 'box', x: w.x, y: w.y, hw: w.hw, hh: w.hh, c: cos, s: sin };
+  });
 }
 
 /** Projects a world-space offset into a box's local frame. */
@@ -80,26 +84,30 @@ function boxBox(a: Box, b: Box): boolean {
   return true;
 }
 
-/** True when the two parts penetrate by more than the contact tolerance (touching is fine). */
-export function partsOverlap(a: PartSpec, b: PartSpec): boolean {
-  const sa = shapeOf(a);
-  const sb = shapeOf(b);
+function shapesOverlap(sa: Circle | Box, sb: Circle | Box): boolean {
   if (sa.kind === 'circle' && sb.kind === 'circle') return circleCircle(sa, sb);
   if (sa.kind === 'circle' && sb.kind === 'box') return circleBox(sa, sb);
   if (sa.kind === 'box' && sb.kind === 'circle') return circleBox(sb, sa);
   return boxBox(sa as Box, sb as Box);
 }
 
-/** Hit test: is the board point (mm) inside the part? */
+/** True when the two parts penetrate by more than the contact tolerance (touching is fine). */
+export function partsOverlap(a: PartSpec, b: PartSpec): boolean {
+  const sb = shapesOf(b);
+  return shapesOf(a).some((x) => sb.some((y) => shapesOverlap(x, y)));
+}
+
+/** Hit test: is the board point (mm) inside any of the part's shapes? */
 export function pointInPart(p: PartSpec, x: number, y: number): boolean {
-  const s = shapeOf(p);
-  if (s.kind === 'circle') {
-    const dx = x - s.x;
-    const dy = y - s.y;
-    return dx * dx + dy * dy <= s.r * s.r;
-  }
-  const [lx, ly] = toLocal(s, x, y);
-  return Math.abs(lx) <= s.hw && Math.abs(ly) <= s.hh;
+  return shapesOf(p).some((s) => {
+    if (s.kind === 'circle') {
+      const dx = x - s.x;
+      const dy = y - s.y;
+      return dx * dx + dy * dy <= s.r * s.r;
+    }
+    const [lx, ly] = toLocal(s, x, y);
+    return Math.abs(lx) <= s.hw && Math.abs(ly) <= s.hh;
+  });
 }
 
 /** The part's centre lies on the board. */

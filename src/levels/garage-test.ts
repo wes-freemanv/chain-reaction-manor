@@ -12,6 +12,8 @@ export const GARAGE_TEST: LevelDef = {
     // End walls keep parts on the board (inner faces at x = ±2960).
     { id: 3, type: 'static-box', x: -2980, y: 1000, rot: 0, hw: 20, hh: 1000, mat: 'wood' },
     { id: 4, type: 'static-box', x: 2980, y: 1000, rot: 0, hw: 20, hh: 1000, mat: 'wood' },
+    // Goal: ring the bell (hw 60, hh 90) standing on the floor.
+    { id: 10, type: 'bell', x: 2750, y: 90, rot: 0 },
   ],
   tray: [
     { kind: 'ball', count: 2 },
@@ -20,5 +22,8 @@ export const GARAGE_TEST: LevelDef = {
     { kind: 'domino', count: 6 },
     { kind: 'golf-ball', count: 2 },
     { kind: 'ping-pong-ball', count: 2 },
+    { kind: 'bumper', count: 2 },
+    { kind: 'funnel', count: 1 },
+    { kind: 'chute', count: 1 },
   ],
 };

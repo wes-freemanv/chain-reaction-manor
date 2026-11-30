@@ -11,7 +11,8 @@ import {
   rotateBy,
   snapPosition,
 } from '../sim/placement.ts';
-import { PLAYER_ID_START } from '../sim/constants.ts';
+import { PLAYER_ID_START, SURFACE_LIFT_MM, SURFACE_SNAP_MM } from '../sim/constants.ts';
+import { isDynamicType } from '../sim/parts.ts';
 import type { LevelDef } from '../levels/types.ts';
 import type { RefusalReason } from '../core/events.ts';
 
@@ -87,10 +88,38 @@ export class BuildState {
     if (!h) return null;
     if (h.mode === 'new') {
       const p = snapPosition(this.cursor.x, this.cursor.y, this.snap);
-      return PART_KINDS[h.kind].make(-1, p.x, p.y, h.rot, h.mat);
+      return this.settle(PART_KINDS[h.kind].make(-1, p.x, p.y, h.rot, h.mat), null);
     }
     const p = snapPosition(this.cursor.x + h.dx, this.cursor.y + h.dy, this.snap);
-    return { ...h.original, x: p.x, y: p.y, rot: h.rot };
+    return this.settle({ ...h.original, x: p.x, y: p.y, rot: h.rot }, h.id);
+  }
+
+  /**
+   * Surface snap for loose parts (balls, blocks, dominoes): if the part overlaps a surface,
+   * lift it out (up to SURFACE_LIFT_MM); otherwise drop it onto a surface up to
+   * SURFACE_SNAP_MM below. It then rests touching (gap 0–1 mm) instead of falling onto it.
+   * Fixed parts never snap, so ramps can float. Integer mm steps, no trig.
+   */
+  private settle(spec: PartSpec, ignoreId: number | null): PartSpec {
+    if (!isDynamicType(spec.type)) return spec;
+    const at = (dy: number) => ({ ...spec, y: spec.y + dy });
+    const hits = (dy: number) => this.overlapsAny(at(dy), ignoreId);
+    if (hits(0)) {
+      for (let up = 1; up <= SURFACE_LIFT_MM; up++) if (!hits(up)) return at(up + 1);
+      return spec;
+    }
+    for (let down = 1; down <= SURFACE_SNAP_MM; down++) {
+      if (hits(-down)) return at(-down + 2); // last free step, 1 mm back: touching, not inside
+    }
+    return spec;
+  }
+
+  private overlapsAny(spec: PartSpec, ignoreId: number | null): boolean {
+    for (const other of this.level.parts) if (partsOverlap(spec, other)) return true;
+    for (const { spec: other } of this.parts) {
+      if (other.id !== ignoreId && partsOverlap(spec, other)) return true;
+    }
+    return false;
   }
 
   /** Can `spec` sit here? Ignores the part with `ignoreId` (the one being moved/rotated). */

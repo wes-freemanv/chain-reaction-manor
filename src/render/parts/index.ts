@@ -6,6 +6,9 @@ import { BLOCK_ICON } from './block.ts';
 import { DOMINO_ICON } from './domino.ts';
 import { GOLF_BALL_ICON } from './golf-ball.ts';
 import { PING_PONG_BALL_ICON } from './ping-pong-ball.ts';
+import { BUMPER_ICON } from './bumper.ts';
+import { FUNNEL_ICON } from './funnel.ts';
+import { CHUTE_ICON } from './chute.ts';
 
 export const PART_ICONS: Readonly<Record<PartKind, string>> = {
   ball: BALL_ICON,
@@ -14,4 +17,7 @@ export const PART_ICONS: Readonly<Record<PartKind, string>> = {
   domino: DOMINO_ICON,
   'golf-ball': GOLF_BALL_ICON,
   'ping-pong-ball': PING_PONG_BALL_ICON,
+  bumper: BUMPER_ICON,
+  funnel: FUNNEL_ICON,
+  chute: CHUTE_ICON,
 };

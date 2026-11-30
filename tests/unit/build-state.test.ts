@@ -13,7 +13,9 @@ test('hand is empty after a successful place (feel 1)', async () => {
 test('invalid place is refused, keeps the part in hand, emits placementRefused (feel 4)', async () => {
   const { game, events } = await makeGame();
   game.dispatch({ type: 'pick', slot: 0 });
-  game.dispatch({ type: 'cursorMove', x: -1500, y: 980 }); // inside the ledge
+  // Inside the right end wall: no surface snap can lift it out (the ledge no longer works,
+  // because a part dipped into a surface is now lifted onto it).
+  game.dispatch({ type: 'cursorMove', x: 2980, y: 1000 });
   assert.equal(game.dispatch({ type: 'place' }), false);
   assert.equal(game.build.holding?.mode, 'new');
   assert.equal(game.build.parts.length, 0);
@@ -32,7 +34,7 @@ test('drag released on an invalid spot springs back (feel 5)', async () => {
   game.dispatch({ type: 'cursorMove', x: SPOTS.clear.x + 10, y: SPOTS.clear.y + 10 });
   assert.equal(game.dispatch({ type: 'place' }), true, 'press on the part grabs it');
   assert.equal(game.build.holding?.mode, 'move');
-  game.dispatch({ type: 'cursorMove', x: -1500, y: 990 }); // drag into the ledge
+  game.dispatch({ type: 'cursorMove', x: 2980, y: 990 }); // drag into the end wall
   assert.equal(game.dispatch({ type: 'release' }), false);
   assert.equal(game.build.holding, null);
   assert.deepEqual(game.build.parts[0].spec, original);
@@ -41,11 +43,12 @@ test('drag released on an invalid spot springs back (feel 5)', async () => {
   // A valid drag moves it, keeping the grab offset and snapping to the grid.
   game.dispatch({ type: 'cursorMove', x: SPOTS.clear.x, y: SPOTS.clear.y });
   game.dispatch({ type: 'place' });
-  game.dispatch({ type: 'cursorMove', x: SPOTS.clear.x + 290, y: SPOTS.clear.y - 210 });
+  // 10 mm grid since playtest 2026-11-30 (was 100 mm).
+  game.dispatch({ type: 'cursorMove', x: SPOTS.clear.x + 293, y: SPOTS.clear.y - 207 });
   assert.equal(game.dispatch({ type: 'release' }), true);
   assert.deepEqual(
     { x: game.build.parts[0].spec.x, y: game.build.parts[0].spec.y },
-    { x: SPOTS.clear.x + 300, y: SPOTS.clear.y - 200 },
+    { x: SPOTS.clear.x + 290, y: SPOTS.clear.y - 210 },
   );
 });
 
@@ -116,4 +119,33 @@ test('tray-slot material allowlist', async () => {
   assert.equal(mat(), 'felt');
   game.dispatch({ type: 'swapMaterial', dir: 1 });
   assert.equal(mat(), 'ice');
+});
+
+test('surface snap: loose parts settle onto the surface below', async () => {
+  // Playtest 2026-11-30: "the dominoes just fall over because they drop".
+  const { game } = await makeGame();
+  const b = game.build;
+  // Domino (hh 100) held 37 mm above the floor (top at y = 0): it rests on the floor.
+  game.dispatch({ type: 'pick', slot: 3 });
+  game.dispatch({ type: 'cursorMove', x: 500, y: 137 });
+  const g = b.ghost()!;
+  assert.ok(g.y >= 100 && g.y <= 101, `domino rests on the floor (y ${g.y})`);
+  game.dispatch({ type: 'place' });
+  assert.ok(b.parts[0].spec.y >= 100 && b.parts[0].spec.y <= 101, 'placed where the ghost showed');
+
+  // Above the 5° ledge (top surface around y ≈ 1000 at x = -1500), a block settles onto it.
+  game.dispatch({ type: 'pick', slot: 2 });
+  game.dispatch({ type: 'cursorMove', x: -1500, y: 1150 });
+  const onLedge = b.ghost()!;
+  assert.ok(onLedge.y < 1150 && onLedge.y > 1040, `block settles on the ledge (y ${onLedge.y})`);
+  assert.equal(b.ghostValid(), true);
+
+  // Far above anything (beyond the snap range), parts stay where the cursor is, to be dropped.
+  game.dispatch({ type: 'cursorMove', x: 500, y: 1500 });
+  assert.equal(b.ghost()!.y, 1500);
+
+  // Fixed parts (planks) never snap: they can float to make ramps.
+  game.dispatch({ type: 'pick', slot: 1 });
+  game.dispatch({ type: 'cursorMove', x: 500, y: 60 });
+  assert.equal(b.ghost()!.y, 60);
 });
