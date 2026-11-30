@@ -8,7 +8,18 @@ const HINTS = {
   run: 'Space pause · R reset · wheel / WASD / middle-drag camera',
 } as const;
 
-export function createHud(root: HTMLElement, bus: EventBus<GameEvents>, levelName: string): void {
+export interface LevelLink {
+  id: string;
+  name: string;
+  current: boolean;
+}
+
+export function createHud(
+  root: HTMLElement,
+  bus: EventBus<GameEvents>,
+  levelName: string,
+  levels: readonly LevelLink[] = [],
+): void {
   const el = document.createElement('div');
   el.className = 'hud';
   el.innerHTML =
@@ -17,6 +28,22 @@ export function createHud(root: HTMLElement, bus: EventBus<GameEvents>, levelNam
   const mode = el.querySelector<HTMLElement>('.hud-mode')!;
   const hint = el.querySelector<HTMLElement>('.hud-hint')!;
   el.querySelector<HTMLElement>('.hud-level')!.textContent = levelName;
+  if (levels.length > 1) {
+    // Level picker: plain #<id> links (main.ts reloads on hashchange). Never keep focus, so
+    // Space stays "Run".
+    const nav = document.createElement('nav');
+    nav.className = 'hud-levels';
+    for (const l of levels) {
+      const a = document.createElement('a');
+      a.href = `#${l.id}`;
+      a.textContent = l.name;
+      a.tabIndex = -1;
+      if (l.current) a.setAttribute('aria-current', 'page');
+      a.addEventListener('mouseup', () => a.blur());
+      nav.appendChild(a);
+    }
+    el.appendChild(nav);
+  }
 
   const show = (label: string, hints: string) => {
     mode.textContent = label;

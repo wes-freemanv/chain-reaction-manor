@@ -48,7 +48,11 @@ function machineBox(parts: readonly PartSpec[]) {
 async function boot() {
   const container = document.querySelector<HTMLElement>('#app');
   if (!container) throw new Error('#app container missing');
-  const levelId = new URLSearchParams(location.search).get('level') ?? DEFAULT_LEVEL_ID;
+  // ?level=<id>, or #<id> (hosted builds only keep the hash). Changing the hash reloads.
+  const levelId =
+    new URLSearchParams(location.search).get('level') ??
+    (location.hash.length > 1 ? decodeURIComponent(location.hash.slice(1)) : DEFAULT_LEVEL_ID);
+  window.addEventListener('hashchange', () => location.reload());
   const level = LEVELS[levelId] ?? LEVELS[DEFAULT_LEVEL_ID];
 
   const R = await initRapier();
@@ -65,7 +69,12 @@ async function boot() {
     else game.dispatch(a);
   };
   const tray = createTray(ui, level.tray, (slot) => dispatch({ type: 'pick', slot }));
-  createHud(ui, bus, level.name);
+  createHud(
+    ui,
+    bus,
+    level.name,
+    Object.values(LEVELS).map((l) => ({ id: l.id, name: l.name, current: l.id === level.id })),
+  );
   const input = attachKeyboardMouse({
     target: view.canvas,
     screenToBoard: view.screenToBoard,

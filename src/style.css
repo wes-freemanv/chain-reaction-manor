@@ -145,3 +145,26 @@ body {
     monospace;
   pointer-events: none;
 }
+
+.hud-levels {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+  pointer-events: auto;
+}
+.hud-levels a {
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: #4a3626;
+  color: #f1e4c8;
+  font-size: 12px;
+  text-decoration: none;
+}
+.hud-levels a:hover {
+  background: #5d4430;
+}
+.hud-levels a[aria-current='page'] {
+  background: #e8b04a;
+  color: #2a1f17;
+}
