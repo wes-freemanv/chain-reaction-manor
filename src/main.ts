@@ -18,6 +18,9 @@ import { createEditorPanel } from './ui/editor-panel.ts';
 import { createFreestylePanel } from './ui/freestyle-panel.ts';
 import { createSceneView, type DrawPart } from './render/scene.ts';
 import { attachKeyboardMouse } from './input/keyboard-mouse.ts';
+import { createGamepadInput, padFamily } from './input/gamepad.ts';
+import { createDeviceTracker } from './input/device-tracker.ts';
+import { attachPoints } from './input/attach-points.ts';
 import { createTray } from './ui/tray.ts';
 import { createHud } from './ui/hud.ts';
 import { createSfx, type SfxLogEntry } from './audio/sfx.ts';
@@ -107,7 +110,7 @@ async function boot() {
     else game.dispatch(a);
   };
   const tray = createTray(ui, level.tray, (slot) => dispatch({ type: 'pick', slot }));
-  createHud(ui, bus, level.name, [
+  const hud = createHud(ui, bus, level.name, [
     ...Object.values(LEVELS).map((l) => ({
       id: l.id,
       name: l.name,
@@ -135,11 +138,46 @@ async function boot() {
           load: loadBoard,
         })
       : null;
+  // Device-following prompts (milestone 03): the last device actually used picks the glyphs.
+  const devices = createDeviceTracker();
+  let padId = '';
+  const applyPrompts = () => {
+    const usingPad = devices.device === 'pad';
+    hud.setPrompts(usingPad ? padFamily(padId) : 'kbm');
+    tray.setPad(usingPad);
+  };
   const input = attachKeyboardMouse({
     target: view.canvas,
     screenToBoard: view.screenToBoard,
     emit: dispatch,
+    onActivity: () => {
+      if (devices.note('kbm', true)) applyPrompts();
+    },
   });
+  const pad = createGamepadInput({
+    getPads: () => (navigator.getGamepads ? navigator.getGamepads() : []),
+    context: () => {
+      const b = game.build;
+      const held = b.holding?.mode === 'new' ? b.holding.kind : null;
+      return {
+        holding: b.holding !== null,
+        traySlot: held ? level.tray.findIndex((s) => s.kind === held) : -1,
+        trayCount: level.tray.length,
+        cursor: b.cursor,
+        attachPoints: attachPoints(b.allParts(), b.holding?.mode === 'move' ? b.holding.id : null),
+      };
+    },
+    emit: dispatch,
+    onActivity: (meaningful, id) => {
+      padId = id;
+      if (devices.note('pad', meaningful)) applyPrompts();
+    },
+  });
+  // Gamepad cursor reticle (the ghost marks the cursor while a part is in hand).
+  const reticle = document.createElement('div');
+  reticle.className = 'pad-cursor';
+  reticle.hidden = true;
+  ui.appendChild(reticle);
   const fixtureHud =
     import.meta.env.DEV && level.golden
       ? (await import('./dev/fixture-hud.ts')).createFixtureHud(container, level.golden)
@@ -224,6 +262,13 @@ async function boot() {
     }
     const held = b.holding?.mode === 'new' ? b.holding : null;
     const selected = b.parts.find((p) => p.spec.id === b.selection);
+    reticle.hidden = !(devices.device === 'pad' && game.mode.kind === 'build' && !b.holding);
+    if (!reticle.hidden) {
+      const p = view.boardToScreen(b.cursor.x, b.cursor.y);
+      const r = ui.getBoundingClientRect();
+      reticle.style.left = `${p.x - r.left}px`;
+      reticle.style.top = `${p.y - r.top}px`;
+    }
     tray.update(
       b.traySlots().map((slot) => {
         const allowed = b.allowedMaterials(slot.kind);
@@ -248,6 +293,7 @@ async function boot() {
     last = now;
     acc += dt;
     input.update(dt);
+    pad.update(dt);
     while (acc >= SIM_DT) {
       tick();
       acc -= SIM_DT;
@@ -283,6 +329,8 @@ async function boot() {
         levelParts: level.parts.length,
         editor: editorPanel ? { active: true, ...editorPanel.meta() } : null,
         freestyle: freestyle ? { active: true } : null,
+        activeDevice: devices.device,
+        cursor: { x: Math.round(game.build.cursor.x), y: Math.round(game.build.cursor.y) },
         holding: b.holding
           ? {
               mode: b.holding.mode,

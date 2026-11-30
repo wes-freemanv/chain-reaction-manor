@@ -3,10 +3,25 @@ import type { EventBus } from '../core/event-bus.ts';
 import type { GameEvents } from '../core/events.ts';
 
 const HINTS = {
-  build:
-    '1–9 pick · click place · drag move · Q/E rotate · Tab material · Ctrl+wheel fine · Shift free · Del delete · Space run',
-  run: 'Space pause · R reset · wheel / WASD / middle-drag camera',
+  kbm: {
+    build:
+      '1–9 pick · click place · drag move · Q/E rotate · Tab material · Ctrl+wheel fine · Shift free · Del delete · Space run',
+    run: 'Space pause · R reset · wheel / WASD / middle-drag camera',
+  },
+  // Gamepad prompts (milestone 03), Xbox and PlayStation glyphs. Icon art: /design-game.
+  xbox: {
+    build:
+      'D-pad pick · Ⓐ place / grab · LB/RB rotate · LT/RT fine · Ⓧ material · Ⓑ delete · hold Ⓨ free · Start run',
+    run: 'Start pause · Back reset · right stick pan · D-pad zoom',
+  },
+  playstation: {
+    build:
+      'D-pad pick · ✕ place / grab · L1/R1 rotate · L2/R2 fine · □ material · ○ delete · hold △ free · Options run',
+    run: 'Options pause · Share reset · right stick pan · D-pad zoom',
+  },
 } as const;
+
+export type PromptSet = keyof typeof HINTS;
 
 export interface LevelLink {
   id: string;
@@ -19,7 +34,7 @@ export function createHud(
   bus: EventBus<GameEvents>,
   levelName: string,
   levels: readonly LevelLink[] = [],
-): void {
+): { setPrompts(set: PromptSet): void } {
   const el = document.createElement('div');
   el.className = 'hud';
   el.innerHTML =
@@ -49,20 +64,23 @@ export function createHud(
     el.appendChild(nav);
   }
 
-  const show = (label: string, hints: string) => {
+  let prompts: PromptSet = 'kbm';
+  let phase: 'build' | 'run' = 'build';
+  const show = (label: string, p: 'build' | 'run') => {
     mode.textContent = label;
-    hint.textContent = hints;
+    phase = p;
+    hint.textContent = HINTS[prompts][p];
   };
-  show('BUILD', HINTS.build);
+  show('BUILD', 'build');
   bus.on('modeChanged', ({ mode: m, sub }) => {
-    if (m === 'build') show('BUILD', HINTS.build);
-    else show(sub === 'arming' ? 'READY…' : sub === 'paused' ? 'PAUSED' : 'RUNNING', HINTS.run);
+    if (m === 'build') show('BUILD', 'build');
+    else show(sub === 'arming' ? 'READY…' : sub === 'paused' ? 'PAUSED' : 'RUNNING', 'run');
   });
   bus.on('runEnded', ({ reason, works }) =>
     show(
       (reason === 'settled' ? 'RUN ENDED · settled' : 'RUN ENDED · time cap') +
         (works ? ' · WORKS!' : ''),
-      HINTS.run,
+      'run',
     ),
   );
 
@@ -82,4 +100,10 @@ export function createHud(
   bus.on('modeChanged', ({ mode: m }) => {
     if (m === 'build') banner.hidden = true;
   });
+  return {
+    setPrompts(set) {
+      prompts = set;
+      hint.textContent = HINTS[prompts][phase];
+    },
+  };
 }
