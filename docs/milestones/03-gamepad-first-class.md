@@ -2,7 +2,7 @@
 
 ## Status
 
-planned
+in-progress (started 2026-11-30, after milestones 04–07)
 
 ## Objective
 
@@ -15,11 +15,12 @@ Make the gamepad a first-class device, as the gameplan requires ("snappy and pre
   - **Left stick:** moves the cursor.
   - **Right stick:** pans the camera.
   - **Zoom:** D-pad up/down, or LT/RT held + right stick Y when no part is held.
-  - **Tray:** D-pad left/right cycles it.
+  - **Tray:** D-pad left/right cycles it (every slot, including the 11-card editor and Freestyle tray). The picked part comes into hand at the gamepad cursor.
   - **A:** picks or places.
   - **Rotate:** LB/RB coarse (15°), and LT/RT fine (1°) while a part is held.
   - **Y (hold):** disables snap.
-  - **B:** deletes the held part.
+  - **B:** deletes the held or selected part.
+  - **X:** swaps the held or selected part's material (cycles, like Tab). The radial menu is still for `/design-game`.
   - **Start:** run/pause. **Back/View:** reset.
 - **Soft-snap cursor:** within a small radius, the stick cursor is pulled toward nearby parts and attach points. The pull falls off with distance and never overrides intentional stick movement.
 - **Device hot-swap:** the input layer tracks the last-used device. Prompts in the tray and HUD switch glyph sets: mouse/keyboard vs gamepad, with Xbox or PlayStation labels from the pad's ID string. Text glyphs are fine for now, and icon art comes in the `/design-game` milestone.
@@ -27,7 +28,8 @@ Make the gamepad a first-class device, as the gameplan requires ("snappy and pre
 
 ## Out of scope
 
-- The X radial material menu (needs materials from the parts milestone).
+- The X *radial* material menu (X cycles materials for now).
+- Editor plank resize on the pad (`[` / `]` stay keyboard-only in the dev editor).
 - Y-while-running slow-mo and LT/RT scrubbing (need the scrubber milestone).
 - R3 energy-ribbon toggle (needs the energy ribbon).
 - Remappable bindings and Steam Input (backlog, desktop milestone).
@@ -37,7 +39,7 @@ Make the gamepad a first-class device, as the gameplan requires ("snappy and pre
 ## Dependencies
 
 - **Depends on:** milestone 02 (action layer, Build ⇄ Run, tray, placement).
-- **Blocks:** nothing now. Reordered on 2026-11-30 at the user's request: milestones 04 (materials), 05 (fun parts and goals) and 06 (level builder) come first. Pick this up after 06, and add gamepad bindings for material swap (X radial) and the editor then.
+- **Blocks:** nothing. Reordered on 2026-11-30 at the user's request: milestones 04–07 came first. This milestone picks up material swap (X) and works in Freestyle too.
 
 ## Acceptance criteria
 
@@ -46,6 +48,7 @@ Make the gamepad a first-class device, as the gameplan requires ("snappy and pre
 - [ ] LT/RT mean fine rotate while a part is held, and zoom modifier when no part is held — test: `tests/unit/gamepad.test.ts::trigger context`
 - [ ] The last-used device switches on the first meaningful input from the other device. Stick noise inside the deadzone does not switch it — test: `tests/unit/device-tracker.test.ts::hot-swap`
 - [ ] In the browser, a mocked `navigator.getGamepads()` (injected over CDP) builds the milestone 02 exit machine with the controller only, then runs and resets it, and the part list round-trips exactly — test: `tests/browser/gamepad-build.mjs`
+- [ ] X swaps the held part's material, and B deletes it — test: `tests/unit/gamepad.test.ts::button map`
 - [ ] A gamepad disconnect while dragging cancels the drag with no console error — test: `tests/browser/gamepad-build.mjs::disconnect mid-drag`
 - [ ] Prompts show gamepad glyphs after pad input, and mouse/keyboard glyphs after mouse movement — test: `tests/browser/gamepad-build.mjs::prompts follow device`
 - [ ] With a real controller, cursor movement and placement feel snappy and precise, and the magnetic snap helps without fighting the player — verified by user playtest
