@@ -10,10 +10,23 @@ import { sha256Hex } from '../../src/sim/hash.ts';
 const R = await initRapier();
 
 const floor = (mat: MaterialId): PartSpec => ({
-  id: 1, type: 'static-box', x: 0, y: -50, rot: 0, hw: 20000, hh: 50, mat,
+  id: 1,
+  type: 'static-box',
+  x: 0,
+  y: -50,
+  rot: 0,
+  hw: 20000,
+  hh: 50,
+  mat,
 });
 const ball = (id: number, mat: MaterialId, x: number, y: number, r = 40): PartSpec => ({
-  id, type: 'ball', x, y, rot: 0, r, mat,
+  id,
+  type: 'ball',
+  x,
+  y,
+  rot: 0,
+  r,
+  mat,
 });
 
 function stepN(sim: Sim, n: number) {

@@ -3,10 +3,15 @@ import assert from 'node:assert/strict';
 import { MATERIALS, MATERIAL_IDS, pairFriction, pairRestitution } from '../../src/sim/materials.ts';
 
 test('material table is complete', () => {
-  assert.deepEqual(
-    [...MATERIAL_IDS].sort(),
-    ['celluloid', 'felt', 'golf', 'ice', 'rubber', 'steel', 'wood'],
-  );
+  assert.deepEqual([...MATERIAL_IDS].sort(), [
+    'celluloid',
+    'felt',
+    'golf',
+    'ice',
+    'rubber',
+    'steel',
+    'wood',
+  ]);
   for (const id of MATERIAL_IDS) {
     const m = MATERIALS[id];
     for (const k of ['density', 'friction', 'restitution', 'rolling', 'linearDamping'] as const) {

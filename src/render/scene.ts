@@ -7,6 +7,7 @@ import type { PartSpec } from '../sim/parts.ts';
 import type { BodyState } from '../sim/sim.ts';
 import { BOX_HALF_DEPTH_MM, MM_PER_M } from '../sim/constants.ts';
 import { CameraController } from './camera.ts';
+import { MATERIAL_LOOKS } from './materials.ts';
 
 export interface DrawPart {
   owner: 'level' | 'player';
@@ -62,8 +63,9 @@ const SHAKE_AMPLITUDE_M = 0.014;
 const DEG = Math.PI / 180;
 const m = (mm: number) => mm / MM_PER_M;
 
+/** Mesh identity: geometry plus material, so a material swap rebuilds the mesh's look. */
 const geometryKey = (s: PartSpec) =>
-  s.type === 'ball' ? `ball:${s.r}` : `${s.type}:${s.hw}x${s.hh}`;
+  (s.type === 'ball' ? `ball:${s.r}` : `${s.type}:${s.hw}x${s.hh}`) + `:${s.mat ?? '-'}`;
 
 function makeGeometry(s: PartSpec): THREE.BufferGeometry {
   return s.type === 'ball'
@@ -80,6 +82,8 @@ function colorFor(p: DrawPart): number {
 interface Entry {
   mesh: THREE.Mesh<THREE.BufferGeometry, THREE.MeshStandardMaterial>;
   key: string;
+  /** Resting emissive colour (material glow); hover/selection override it. */
+  baseEmissive: number;
   /** Displayed rotation (deg, float) and the tween toward the spec's rotation. */
   shown: number;
   from: number;
@@ -140,7 +144,15 @@ export function createSceneView(container: HTMLElement): SceneView {
     mesh.castShadow = true;
     mesh.receiveShadow = true;
     scene.add(mesh);
-    return { mesh, key: geometryKey(spec), shown: spec.rot, from: spec.rot, to: spec.rot, t: 1 };
+    return {
+      mesh,
+      key: geometryKey(spec),
+      baseEmissive: material.emissive.getHex(),
+      shown: spec.rot,
+      from: spec.rot,
+      to: spec.rot,
+      t: 1,
+    };
   }
 
   function disposeEntry(e: Entry): void {
@@ -157,10 +169,18 @@ export function createSceneView(container: HTMLElement): SceneView {
       const e = entries.get(p.spec.id);
       if (e && e.key === geometryKey(p.spec)) continue;
       if (e) disposeEntry(e);
+      const look = p.spec.mat ? MATERIAL_LOOKS[p.spec.mat] : null;
+      // Level props stay a touch darker than the player's parts so the board reads clearly.
+      const color = new THREE.Color(look ? look.color : colorFor(p));
+      if (look && !look.emissive && p.owner === 'level' && p.spec.type === 'static-box')
+        color.multiplyScalar(0.72);
       const material = new THREE.MeshStandardMaterial({
-        color: colorFor(p),
-        roughness: p.spec.type === 'ball' ? 0.3 : 0.8,
-        metalness: p.spec.type === 'ball' ? 0.8 : 0,
+        color,
+        roughness: look ? look.roughness : p.spec.type === 'ball' ? 0.3 : 0.8,
+        metalness: look ? look.metalness : p.spec.type === 'ball' ? 0.8 : 0,
+        transparent: look?.opacity !== undefined,
+        opacity: look?.opacity ?? 1,
+        emissive: look?.emissive ?? 0x000000,
       });
       entries.set(p.spec.id, newEntry(p.spec, material));
     }
@@ -236,7 +256,7 @@ export function createSceneView(container: HTMLElement): SceneView {
             ? COLORS.selected
             : p.spec.id === frame.hoverId
               ? COLORS.hover
-              : 0x000000,
+              : e.baseEmissive,
         );
       }
       if (ghost && frame.ghost) {
@@ -257,7 +277,7 @@ export function createSceneView(container: HTMLElement): SceneView {
         const e = entries.get(b.id);
         if (!e) continue;
         e.mesh.visible = true;
-        e.mesh.material.emissive.setHex(0x000000);
+        e.mesh.material.emissive.setHex(e.baseEmissive);
         e.mesh.position.set(a.x + (b.x - a.x) * alpha, a.y + (b.y - a.y) * alpha, 0);
         qa.set(a.qx, a.qy, a.qz, a.qw);
         qb.set(b.qx, b.qy, b.qz, b.qw);

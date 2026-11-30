@@ -108,6 +108,11 @@ body {
 .tray-name {
   font-size: 12px;
 }
+.tray-mat {
+  font-size: 10px;
+  opacity: 0.75;
+  white-space: nowrap;
+}
 .tray-count {
   position: absolute;
   top: 3px;

@@ -1,9 +1,12 @@
 import type { PartSpec } from '../sim/parts.ts';
 import type { PartKind } from '../sim/catalog.ts';
+import type { MaterialId } from '../sim/materials.ts';
 
 export interface TraySlot {
   kind: PartKind;
   count: number;
+  /** Optional allowlist narrowing the kind's materials for this level (first = default). */
+  materials?: readonly MaterialId[];
 }
 
 export interface LevelDef {

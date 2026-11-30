@@ -3,6 +3,7 @@
 // so a build serializes exactly. Every edit is validated; refusals carry a reason.
 import type { PartSpec } from '../sim/parts.ts';
 import { PART_KINDS, type PartKind } from '../sim/catalog.ts';
+import type { MaterialId } from '../sim/materials.ts';
 import {
   inBoardBounds,
   partsOverlap,
@@ -21,7 +22,7 @@ export interface BuildPart {
 
 export type Holding =
   /** A new part from the tray (ghost), not yet placed; the tray count drops on placement. */
-  | { mode: 'new'; kind: PartKind; rot: number }
+  | { mode: 'new'; kind: PartKind; rot: number; mat: MaterialId }
   /** A placed part being dragged; (dx, dy) is the grab offset from the cursor. */
   | {
       mode: 'move';
@@ -66,6 +67,15 @@ export class BuildState {
     return this.level.tray.map((s) => ({ kind: s.kind, count: this.trayCount(s.kind) }));
   }
 
+  /** Materials a kind may use in this level: the kind's list, narrowed by the tray slot. */
+  allowedMaterials(kind: PartKind): readonly MaterialId[] {
+    const own = PART_KINDS[kind].materials;
+    const allow = this.level.tray.find((s) => s.kind === kind)?.materials;
+    if (!allow) return own;
+    const narrowed = allow.filter((m) => own.includes(m));
+    return narrowed.length > 0 ? narrowed : own;
+  }
+
   /** Every part for a run: level parts first (IDs < 1000), then the player's. */
   allParts(): PartSpec[] {
     return [...this.level.parts, ...this.parts.map((p) => p.spec)];
@@ -77,7 +87,7 @@ export class BuildState {
     if (!h) return null;
     if (h.mode === 'new') {
       const p = snapPosition(this.cursor.x, this.cursor.y, this.snap);
-      return PART_KINDS[h.kind].make(-1, p.x, p.y, h.rot);
+      return PART_KINDS[h.kind].make(-1, p.x, p.y, h.rot, h.mat);
     }
     const p = snapPosition(this.cursor.x + h.dx, this.cursor.y + h.dy, this.snap);
     return { ...h.original, x: p.x, y: p.y, rot: h.rot };
@@ -122,7 +132,7 @@ export class BuildState {
     const def = this.level.tray[slot];
     if (!def || this.trayCount(def.kind) <= 0) return refuse('trayEmpty');
     this.cancel();
-    this.holding = { mode: 'new', kind: def.kind, rot: 0 };
+    this.holding = { mode: 'new', kind: def.kind, rot: 0, mat: this.allowedMaterials(def.kind)[0] };
     this.hover = null;
     return OK;
   }
@@ -190,6 +200,33 @@ export class BuildState {
     const v = this.validity(rotated, rotated.id);
     if (v.ok) part.spec = rotated;
     return v;
+  }
+
+  /** Cycles the held ghost's or the selected part's material (milestone 04). */
+  swapMaterial(dir: 1 | -1): EditResult {
+    const h = this.holding;
+    const kind =
+      h?.mode === 'new'
+        ? h.kind
+        : this.parts.find((p) => p.spec.id === (h?.mode === 'move' ? h.id : this.selection))?.kind;
+    if (!kind) return refuse('nothingSelected');
+    const allowed = this.allowedMaterials(kind);
+    if (allowed.length <= 1) return refuse('fixedMaterial');
+    const next = (cur: MaterialId | undefined) => {
+      const i = cur ? allowed.indexOf(cur) : -1;
+      return allowed[(((i < 0 ? 0 : i + dir) % allowed.length) + allowed.length) % allowed.length];
+    };
+    if (h?.mode === 'new') {
+      h.mat = next(h.mat);
+      return OK;
+    }
+    // Same geometry, so a material change never affects placement validity.
+    const part = this.parts.find(
+      (p) => p.spec.id === (h?.mode === 'move' ? h.id : this.selection),
+    )!;
+    part.spec = { ...part.spec, mat: next(part.spec.mat) };
+    if (h?.mode === 'move') h.original = part.spec;
+    return OK;
   }
 
   delete(): EditResult {

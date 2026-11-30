@@ -2,7 +2,9 @@
 // Reset = rebuild from the part list (tech.md rule 5), never a physics-state restore.
 import type { Rapier } from './physics.ts';
 import type { PartSpec, PartType } from './parts.ts';
-import { buildWorld, type BuiltWorld } from './build-world.ts';
+import { buildWorld, type BuiltBody, type BuiltWorld } from './build-world.ts';
+import { MATERIALS } from './materials.ts';
+import { ROLLING_CONTACT_GAP_M, SIM_DT } from './constants.ts';
 
 export interface BodyState {
   id: number;
@@ -29,6 +31,8 @@ export interface Sim {
   readonly stepCount: number;
   readonly snapshots: ReadonlyMap<number, Uint8Array>;
   step(): void;
+  /** Sets a body's planar velocity, m/s (test setups and launch-speed level starts). */
+  setLinvel(id: number, vx: number, vy: number): void;
   rebuild(): void;
   readBodies(): BodyState[];
   /** True when every dynamic body is asleep (vacuously true with none). */
@@ -48,9 +52,15 @@ export function createSim(R: Rapier, parts: readonly PartSpec[], opts: SimOption
     },
     snapshots,
     step() {
+      applyRollingResistance(built);
       built.world.step();
       stepCount += 1;
       if (checkpoints.has(stepCount)) snapshots.set(stepCount, built.world.takeSnapshot());
+    },
+    setLinvel(id, vx, vy) {
+      const b = built.bodies.find((e) => e.spec.id === id);
+      if (!b) throw new Error(`no body with id ${id}`);
+      b.body.setLinvel({ x: vx, y: vy, z: 0 }, true);
     },
     rebuild() {
       built.world.free();
@@ -86,4 +96,41 @@ export function createSim(R: Rapier, parts: readonly PartSpec[], opts: SimOption
       built.world.free();
     },
   };
+}
+
+/**
+ * Rolling resistance (milestone 04). Rapier has none, so a ball would roll forever. Each
+ * material ball that touches something decays its velocity by (1 - k dt). For each touching
+ * surface the pair rate is the mean of the ball's and the surface's rolling rates, and k is
+ * the max over surfaces, which is independent of contact iteration order. Only + - * / and
+ * max, so it stays deterministic.
+ */
+function applyRollingResistance(built: BuiltWorld): void {
+  const { world, rollingByCollider } = built;
+  for (const b of built.bodies) {
+    if (b.spec.type !== 'ball' || !b.spec.mat || !b.body.isDynamic() || b.body.isSleeping())
+      continue;
+    const own = MATERIALS[b.spec.mat].rolling;
+    let k = 0;
+    world.contactPairsWith(b.collider, (other) => {
+      const rate = (own + (rollingByCollider.get(other.handle) ?? own)) / 2;
+      if (rate > k && touching(built, b, other)) k = rate;
+    });
+    if (k <= 0) continue;
+    const f = Math.max(0, 1 - k * SIM_DT);
+    const v = b.body.linvel();
+    const w = b.body.angvel();
+    b.body.setLinvel({ x: v.x * f, y: v.y * f, z: v.z * f }, false);
+    b.body.setAngvel({ x: w.x * f, y: w.y * f, z: w.z * f }, false);
+  }
+}
+
+function touching(built: BuiltWorld, b: BuiltBody, other: BuiltBody['collider']): boolean {
+  let hit = false;
+  built.world.contactPair(b.collider, other, (manifold) => {
+    for (let i = 0; i < manifold.numContacts(); i++) {
+      if (manifold.contactDist(i) <= ROLLING_CONTACT_GAP_M) hit = true;
+    }
+  });
+  return hit;
 }

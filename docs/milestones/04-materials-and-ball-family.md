@@ -26,7 +26,7 @@ It also gains dominoes. This comes first among the user's 2026-11-30 requests ("
   - `domino` (wood)
   - `golf-ball` r 21 mm, about 46 g
   - `ping-pong-ball` r 20 mm, 2.7 g, hollow-shell inertia, air drag
-- **Material swap:** Tab cycles to the next material, Shift+Tab to the previous, and right-click to the next. It acts on the held ghost or the selected part, through the kind's allowed list and an optional per-tray-slot allowlist. It is refused for fixed-material kinds (golf, ping-pong) and locked during Run.
+- **Material swap:** Tab cycles to the next material, Shift+Tab to the previous, and right-click to the next. Right-click used to mean cancel; Esc still cancels. It acts on the held ghost or the selected part, through the kind's allowed list and an optional per-tray-slot allowlist. It is refused for fixed-material kinds (golf, ping-pong) and locked during Run.
 - **Levels:** `garage-test` keeps its tray prefix and adds domino, golf and ping-pong. New `?level=material-lab` has three identical ramps in ice, wood and felt.
 - **Render:** a material look per id, and the tray shows the current material. `render_game_to_text()` reports `mat`.
 
@@ -46,14 +46,14 @@ It also gains dominoes. This comes first among the user's 2026-11-30 requests ("
 
 ## Acceptance criteria
 
-- [ ] Every material's like-on-like friction and restitution (coefficient × coefficient) are within 1e-3 of the intended target, and every material id has a complete entry — test: `tests/unit/materials.test.ts`
-- [ ] A wood block on a 15° plank slides down an **ice** plank, and stays put on **felt** and **rubber** — test: `tests/determinism/materials.test.ts::friction decides sliding`
-- [ ] Dropped from 1 m onto a steel plank, rubber and golf balls rebound higher than a wood ball, and a ball rebounds lower from felt than from steel — test: `tests/determinism/materials.test.ts::bounce by material`
-- [ ] A wood ball launched along the floor at the same speed travels farther on wood than on felt, and farthest on ice — test: `tests/determinism/materials.test.ts::rolling resistance`
-- [ ] A ping-pong ball dropped from 2 m lands later than a golf ball (air drag), and a moving steel ball shoves a ping-pong ball much farther than the ping-pong ball shoves it — test: `tests/determinism/materials.test.ts::ping-pong is light and draggy`
-- [ ] The same material build run twice gives an identical step-600 hash, and the milestone 01 golden hash is unchanged — test: `tests/determinism/materials.test.ts::material runs are deterministic`, `tests/determinism/golden.test.ts`
-- [ ] `swapMaterial` cycles a ball wood → steel → rubber → wood (and back with dir −1), respects a tray-slot allowlist, is refused with `fixedMaterial` for a golf ball, and is locked during Run. A placed part keeps its `mat` through Run → Reset — test: `tests/unit/build-state.test.ts::material swap`
-- [ ] In the browser: pick a ball, press Tab twice, and `render_game_to_text()` shows the held `mat: 'rubber'`. Place it, Run, Reset, and the part still has `mat: 'rubber'` — test: `tests/browser/build-run-reset.mjs::material swap`
+- [x] Every material's like-on-like friction and restitution (coefficient × coefficient) are within 1e-3 of the intended target, and every material id has a complete entry — test: `tests/unit/materials.test.ts`
+- [x] A wood block on a 15° plank slides down an **ice** plank, and stays put on **felt** and **rubber** — test: `tests/determinism/materials.test.ts::friction decides sliding`
+- [x] Dropped from 1 m onto a steel plank, rubber and golf balls rebound higher than a wood ball, and a ball rebounds lower from felt than from steel — test: `tests/determinism/materials.test.ts::bounce by material`
+- [x] A wood ball launched along the floor at the same speed travels farther on wood than on felt, and farthest on ice — test: `tests/determinism/materials.test.ts::rolling resistance`
+- [x] A ping-pong ball dropped from 2 m lands later than a golf ball (air drag), and a moving steel ball shoves a ping-pong ball much farther than the ping-pong ball shoves it — test: `tests/determinism/materials.test.ts::ping-pong is light and draggy`
+- [x] The same material build run twice gives an identical step-600 hash, and the milestone 01 golden hash is unchanged — test: `tests/determinism/materials.test.ts::material runs are deterministic`, `tests/determinism/golden.test.ts`
+- [x] `swapMaterial` cycles a ball wood → steel → rubber → wood (and back with dir −1), respects a tray-slot allowlist, is refused with `fixedMaterial` for a golf ball, and is locked during Run. A placed part keeps its `mat` through Run → Reset — test: `tests/unit/build-state.test.ts::material swap`
+- [x] In the browser: pick a ball, press Tab twice, and `render_game_to_text()` shows the held `mat: 'rubber'`. Place it, Run, Reset, and the part still has `mat: 'rubber'` — test: `tests/browser/build-run-reset.mjs::material swap`
 - [ ] Each material is distinguishable at a glance (look and tray label) — verified by user playtest
 - [ ] Swapping materials changes how the machine behaves in a way that's visible and fun: ping-pong floats and gets shoved around, golf zips, felt stops things — verified by user playtest
 
@@ -75,4 +75,12 @@ User opens `?level=material-lab`, drops the same wood ball onto the ice, wood an
 
 - Rapier picks the combine rule with the higher enum value when two colliders disagree. Average < Min < Multiply < Max, so a material collider touching an unmaterialed (legacy) collider uses Multiply with the legacy coefficient. Garage levels tag their statics with a material so this never matters in practice.
 - Square-root coefficients are written as literals, because `sim/` lint bans `**` and `Math.pow`.
-- Rolling resistance uses the **max** rolling coefficient among the surfaces a ball touches, which makes it independent of contact iteration order.
+- **Rolling resistance:** per touching surface, the pair rate is the **mean** of the ball's and the surface's `rolling` rate, and the ball takes the **max** over surfaces, which is independent of contact iteration order. Changed from "surface only / max including the ball's own" during red → green: with the ball's own rate in a max, a wood ball rolled identically on ice and wood. "Touching" means a manifold point within `ROLLING_CONTACT_GAP_M` (2 mm).
+
+### Progress log (2026-11-30)
+
+- Red (`test(m04)` commit) → green. 37/37 Node tests, browser test, smoke and the Chromium golden all pass. The **milestone 01 golden hash is unchanged**: unmaterialed specs keep the primitive path.
+- `tests/browser/build-run-reset.mjs`: the initial-tray expectation changed (3 → 6 slots) because the AC deliberately grew the `garage-test` tray. Slots 0–2 kept their positions.
+- Cloud container: `tests/browser/cdp.mjs` and `scripts/determinism-browser.mjs` add `--no-sandbox` only when running as root (Chrome won't start as root otherwise). Chrome here: `/opt/pw-browsers/chromium-1243/chrome-linux64/chrome`.
+- Live-iterate on `material-lab` (wood ball at each ramp top, 5 s): the ice ball skates to the end stop (x ≈ 2.1 m) and keeps rebounding, the wood ball rolls to x ≈ 1.1 m and is still going, and the felt ball stops at x ≈ −1.26 m right after its ramp. Ice got an emissive tint so it reads blue against the dark garage. Screenshots: `output/iterate/m04-lab-*.png`.
+- Settle times on ice are long (a steel ball skates for about 40 s). That fits the 60 s cap, but watch it in playtest.

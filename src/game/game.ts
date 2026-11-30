@@ -71,21 +71,33 @@ export class Game {
     // Everything else edits the build: locked while running.
     if (this.mode.kind !== 'build') return false;
     const b = this.build;
-    const result: EditResult =
-      action.type === 'pick'
-        ? b.pick(action.slot)
-        : action.type === 'place'
-          ? b.press()
-          : action.type === 'release'
-            ? b.release()
-            : action.type === 'cancel'
-              ? b.cancel()
-              : action.type === 'delete'
-                ? b.delete()
-                : b.rotate(
-                    action.dir *
-                      (action.type === 'rotateCoarse' ? ROTATE_COARSE_DEG : ROTATE_FINE_DEG),
-                  );
+    let result: EditResult;
+    switch (action.type) {
+      case 'pick':
+        result = b.pick(action.slot);
+        break;
+      case 'place':
+        result = b.press();
+        break;
+      case 'release':
+        result = b.release();
+        break;
+      case 'cancel':
+        result = b.cancel();
+        break;
+      case 'delete':
+        result = b.delete();
+        break;
+      case 'swapMaterial':
+        result = b.swapMaterial(action.dir);
+        break;
+      case 'rotateCoarse':
+        result = b.rotate(action.dir * ROTATE_COARSE_DEG);
+        break;
+      case 'rotateFine':
+        result = b.rotate(action.dir * ROTATE_FINE_DEG);
+        break;
+    }
     if (result.ok) {
       this.bus.emit('buildChanged', {});
       return true;

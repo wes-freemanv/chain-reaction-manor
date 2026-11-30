@@ -84,7 +84,10 @@ test('material swap', async () => {
   assert.ok(golfSlot >= 0, 'garage-test tray has golf balls');
   game.dispatch({ type: 'pick', slot: golfSlot });
   assert.equal(game.dispatch({ type: 'swapMaterial', dir: 1 }), false);
-  assert.deepEqual(events.at(-1), { name: 'placementRefused', payload: { reason: 'fixedMaterial' } });
+  assert.deepEqual(events.at(-1), {
+    name: 'placementRefused',
+    payload: { reason: 'fixedMaterial' },
+  });
   game.dispatch({ type: 'cancel' });
 
   // Survives Run -> Reset; locked during Run.

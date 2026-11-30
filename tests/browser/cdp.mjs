@@ -20,6 +20,7 @@ const KEYS = {
   KeyE: { key: 'e', vk: 69 },
   KeyR: { key: 'r', vk: 82 },
   Escape: { key: 'Escape', vk: 27 },
+  Tab: { key: 'Tab', vk: 9 },
   Delete: { key: 'Delete', vk: 46 },
   ShiftLeft: { key: 'Shift', vk: 16 },
   ...Object.fromEntries(
@@ -42,6 +43,8 @@ export async function launchChrome({ width = 1280, height = 720, chromePath } = 
       '--use-angle=swiftshader',
       '--enable-unsafe-swiftshader',
       `--window-size=${width},${height}`,
+      // Chrome refuses to start as root without this (e.g. cloud containers).
+      ...(process.getuid?.() === 0 ? ['--no-sandbox'] : []),
       'about:blank',
     ],
     { stdio: 'ignore' },
