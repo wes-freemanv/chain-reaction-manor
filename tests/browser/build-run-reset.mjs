@@ -60,15 +60,18 @@ try {
   await clickBoard(-1300, 1100);
   s = await page.state();
   t.eq(s.parts.length, 1, 'ball placed');
-  t.eq(s.holding, null, 'hand empty after placing');
+  t.eq(s.holding?.kind, 'ball', 'the ball stays in hand (sticky placement, milestone 08)');
   t.eq(trayOf(s).ball, 1, 'ball count decremented');
 
-  // Pick a plank (key 2), place it, rotate it twice with Q.
+  // Pick a plank (key 2), rotate it twice with Q, place it, then Esc to empty the hand.
   await page.key('Digit2');
+  t.eq((await page.state()).holding?.kind, 'plank', 'picking another slot switches');
+  await page.key('KeyQ');
+  await page.key('KeyQ');
   await clickBoard(-900, 500);
-  await page.key('KeyQ');
-  await page.key('KeyQ');
+  await page.key('Escape');
   s = await page.state();
+  t.eq(s.holding, null, 'Esc empties the hand');
   const plank = s.parts.find((p) => p.kind === 'plank');
   t.ok(plank, 'plank placed');
   t.eq(plank?.rot, 30, 'Q twice rotates the plank to 30°');
@@ -134,17 +137,21 @@ try {
   // Playtest 2026-11-30: a domino clicked a little above the floor settles onto it and stays
   // standing when the run starts (it used to drop and fall over).
   await cameraSettled();
+  // Milestone 08 sticky placement: pick dominoes once, click five times.
   await page.key('Digit4');
-  await clickBoard(-2000, 160);
+  for (const x of [-2400, -2280, -2160, -2040, -1920]) await clickBoard(x, 160);
   s = await page.state();
-  const domino = s.parts.find((p) => p.kind === 'domino');
+  t.eq(s.parts.filter((p) => p.kind === 'domino').length, 5, 'five clicks place five dominoes');
+  t.eq(s.holding?.kind, 'domino', 'still holding a domino (one left in the tray)');
+  await page.key('Escape');
+  const domino = s.parts.find((p) => p.kind === 'domino' && p.x === -1920);
   t.ok(domino && domino.y >= 100 && domino.y <= 101, `domino rests on the floor (y ${domino?.y})`);
   await page.key('Space');
   await page.advance(1500);
   s = await page.state();
   const standing = s.bodies.find((b) => b.id === domino?.id);
   t.ok(standing && Math.abs(standing.y - 100) < 3, `domino stays standing (y ${standing?.y})`);
-  t.ok(standing && Math.abs(standing.x - -2000) < 3, `domino did not move (x ${standing?.x})`);
+  t.ok(standing && Math.abs(standing.x - -1920) < 3, `domino did not move (x ${standing?.x})`);
   await page.key('KeyR');
 
   // Milestone 05 goals: a ball dropped onto the bell rings it and shows WORKS!
@@ -182,6 +189,34 @@ try {
     await page.evaluate('document.querySelector(".hud-works")?.hidden === true'),
     'banner hidden after Reset',
   );
+
+  // Milestone 08 director camera: a run on material-lab uses several angles, never rapid cuts.
+  await page.goto(`${base}?level=material-lab`);
+  for (const [x, y] of [
+    [-2500, 2400],
+    [-2500, 1650],
+    [-2500, 900],
+  ]) {
+    await page.key('Digit1');
+    await clickBoard(x, y);
+  }
+  await page.key('Escape');
+  await page.key('Space');
+  const angles = new Set();
+  const shots = new Set();
+  for (let i = 0; i < 40; i++) {
+    await page.advance(250);
+    const c = (await page.state()).camera;
+    angles.add(c.angle);
+    shots.add(c.shot);
+  }
+  const cam = (await page.state()).camera;
+  t.ok(angles.size >= 2, `several camera angles (${[...angles]})`);
+  t.ok(cam.cuts >= 1, `the director cut at least once (${cam.cuts})`);
+  for (let i = 1; i < cam.cutTimes.length; i++)
+    t.ok(cam.cutTimes[i] - cam.cutTimes[i - 1] >= 0.8 - 1e-6, `cuts ${cam.cutTimes} are spaced`);
+  await page.screenshot(`${SHOTS}/m08-director.png`);
+  await page.key('KeyR');
 } catch (e) {
   t.failures.push(String(e.stack ?? e));
 } finally {

@@ -27,11 +27,15 @@ export async function makeGame(level: LevelDef = GARAGE_TEST, opts: GameOptions 
   return { game, events };
 }
 
-/** Pick a tray slot, move the cursor to (x, y) mm and press: places the held part. */
+/** Pick a tray slot, move the cursor to (x, y) mm and press: places one part, hand empty after. */
 export function placeAt(game: Game, slot: number, x: number, y: number): boolean {
   game.dispatch({ type: 'pick', slot });
   game.dispatch({ type: 'cursorMove', x, y });
-  return game.dispatch({ type: 'place' });
+  const ok = game.dispatch({ type: 'place' });
+  // Placement is sticky (milestone 08): empty the hand so the helper places exactly one part
+  // (the placed part stays selected). A refused place keeps the part in hand, as before.
+  if (ok && game.build.holding?.mode === 'new') game.dispatch({ type: 'cancel' });
+  return ok;
 }
 
 /** Garage-test positions that are known to be valid (clear of the floor and the ledge). */

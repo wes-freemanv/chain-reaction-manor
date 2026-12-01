@@ -1,0 +1,74 @@
+# Milestone 08: Placing repeats the picked part, and runs are filmed like a multi-camera shoot
+
+## Status
+
+in-progress
+
+## Objective
+
+Two feel changes from the user's playtest on 2026-12-01:
+
+1. *"When you select an item, keep the same item placeable until they run out or switch to a different item, so you don't have to click the same button every time."*
+2. *"Slow down the camera movements and keep it a little further away, using angles and cuts rather than always following the object moving the most. The camera itself moving is fine but it's also okay to use multiple camera angles (as if the scene is being viewed with multiple cameras)."*
+
+Both revise milestone 02 feel decisions: #1 "Empty hand after place" and #9 "Run camera follows the action". Building a domino row becomes pick once and click, click, click. A run becomes something to watch: a wide master shot, slow camera moves, and cuts between angles as the action travels, with a close-up when a ball heads for a goal.
+
+## Scope
+
+- **Sticky placement:**
+  - After a successful place, the same kind (with the same rotation and material) stays in hand while that tray slot has parts left. When it runs out, the hand empties.
+  - Picking another tray slot switches. **Esc** (keyboard) or **B** (gamepad) empties the hand.
+  - Esc with an empty hand clears the selection.
+  - The last placed part stays selected, so Delete acts on it once the hand is empty.
+- **Director camera** (`src/render/director.ts`: pure, unit-tested, render-only so it can never touch the sim):
+  - **Master shot:** at Run, a wide frame of the whole machine, further back than before (more padding). Also used again once the run settles.
+  - **Action shots:** frame the region where things are moving (the bounding box of every moving body, not the fastest one), further back, from one of several camera angles (small yaw and pitch offsets around the side-on view).
+  - **Cuts:** the director holds a shot at least `MIN_SHOT_S` (≈2.2 s). It cuts, instantly and to a *different* angle, when the action nears the edge of the frame. If the action has left the frame completely, it may cut after `MIN_HARD_CUT_S`.
+  - **Goal close-up:** when a moving ball is within reach of a goal and heading toward it, the director cuts to a closer shot of the goal and the ball.
+  - **Settle:** when nothing has moved for about 1 s, it cuts back to the master shot.
+  - **Within a shot:** the camera may drift slowly toward the action's centre (a soft spring with a speed cap), never whipping.
+  - **Slower overall:** the ease into Run, the drift, and the ease back on Reset are all gentler. Manual pan/zoom stays as responsive as now and still takes over until the next Run.
+- **Text hook:** `render_game_to_text().camera` gains `shot` (`master` / `action` / `goal`), `angle` and `cuts`.
+
+## Out of scope
+
+- Slow-mo on goal hits and other cinematic juice (`/design-game`).
+- Replay or timeline camera paths (scrubber milestone).
+- Player-chosen camera presets.
+- Multi-board room camera flythroughs (ADR-0002 milestone).
+
+## Dependencies
+
+- **Depends on:** milestones 02 (camera, build state) and 03 (gamepad B / Esc behavior).
+- **Blocks:** nothing.
+
+## Acceptance criteria
+
+- [ ] After placing, the same kind, rotation and material stay in hand while the slot has parts left. The hand empties when the slot runs out. Picking another slot switches. Esc empties the hand and keeps the last placed part selected; a second Esc clears the selection — test: `tests/unit/build-state.test.ts::sticky placement`
+- [ ] The run starts on a master shot that frames the whole machine further back than milestone 02's fit — test: `tests/unit/director.test.ts::master shot at run start`
+- [ ] The director never cuts sooner than `MIN_SHOT_S` while the action is still in frame, and cuts (to a different angle) when it leaves — test: `tests/unit/director.test.ts::holds and cuts`
+- [ ] The director frames all moving bodies and doesn't chase the fastest one: a fast body inside the frame causes no cut — test: `tests/unit/director.test.ts::frames the action, not the fastest body`
+- [ ] A ball heading for a goal gets a goal close-up — test: `tests/unit/director.test.ts::goal close-up`
+- [ ] When the machine settles, the director returns to the master shot — test: `tests/unit/director.test.ts::settles to master`
+- [ ] Within a shot the camera drifts no faster than the cap — test: `tests/unit/director.test.ts::slow drift`
+- [ ] In the browser:
+  - clicking five times with a domino picked places five dominoes
+  - a run on `material-lab` with three balls uses at least two camera angles, and every cut is at least `MIN_HARD_CUT_S` after the previous one
+
+  — test: `tests/browser/build-run-reset.mjs::sticky placement`, `::director camera`
+- [ ] Building is quicker and runs are nicer to watch: slower, further back, with readable cuts — verified by user playtest
+
+## Exit condition
+
+User picks dominoes once and clicks a row of them, presses Space, and watches the run play out in a wide shot that cuts between angles as the action moves. A ball heading for the bell gets a close-up.
+
+## Test plan
+
+- **Red first:** `tests/unit/director.test.ts`, the sticky-placement case in `tests/unit/build-state.test.ts`, and the browser cases.
+- **Regression:** `npm test` (golden hash unchanged: render and build-state only), and all four browser tests, `npm run smoke`, `npm run test:determinism`.
+- **Manual playtest:** the exit condition.
+
+## Notes
+
+- Milestone 02 feel decisions #1 and #9 are superseded by this milestone (noted in milestone 02).
+- **Director timing:** the director runs on render time, not sim time. Cuts never affect the simulation and are not part of replays.

@@ -76,7 +76,7 @@ User places a ball on the ledge and a plank as a ramp beneath it using the mouse
 
 | # | Topic | Decision |
 |---|---|---|
-| 1 | After place | Empty hand: one click = one part |
+| 1 | After place | Empty hand: one click = one part. **Superseded 2026-12-01** by milestone 08: the picked part stays in hand until the slot runs out |
 | 2 | Snapping | 10 cm grid by default, Shift = free (1 mm). **Changed 2026-11-30:** 1 cm grid plus surface snap for loose parts (milestone 05 playtest) |
 | 3 | Ghost | Translucent copy, green where it fits, red where it overlaps |
 | 4 | Bad drop | Refused, with a quick red shake; the part stays in hand |
@@ -84,7 +84,7 @@ User places a ball on the ledge and a plank as a ramp beneath it using the mouse
 | 6 | Rotate | ~80 ms eased turn, visual only (the real angle changes instantly) |
 | 7 | Run start | Camera eases to fit the whole machine (arming phase counted in fixed ticks), then physics starts |
 | 8 | Reset | Parts snap back instantly; the camera eases back to the pre-Run view |
-| 9 | Run camera | Follows the action (speed-weighted centre and bounds of moving bodies, damped spring). Manual pan/zoom takes over until the next Run. This lets larger finished machines stay readable |
+| 9 | Run camera (**superseded 2026-12-01** by milestone 08's director camera: master shot, angles and cuts) | Follows the action (speed-weighted centre and bounds of moving bodies, damped spring). Manual pan/zoom takes over until the next Run. This lets larger finished machines stay readable |
 | 10 | Tray | Bottom bar of icon cards: icon, name, count badge, hotkey; greyed out at 0 |
 
 - **Deviation: `contact` event deferred** to the audio/energy milestone. Enabling Rapier collision events changes collider flags, which changes the world snapshot and therefore milestone 01's golden hash. It also has no consumer until audio or the energy ribbon exists.
