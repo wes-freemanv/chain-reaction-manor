@@ -98,3 +98,39 @@ test('cup', () => {
   assert.deepEqual(collectHits(outside, 300), []);
   outside.dispose();
 });
+
+test('the bell reacts to every strike', () => {
+  // Playtest 2026-12-01: "the 2nd wooden ball ... rolls into the bell, but the bell does not
+  // react." The goal counts once, but every strike rings: a second ball, a gentle roll, and a
+  // ball knocked into the bell by another all ring it. A ball resting against it never does.
+  const bell: PartSpec = { id: 2, type: 'bell', x: 0, y: 90, rot: 0 };
+  const strikes = (parts: PartSpec[], setup: (s: Sim) => void) => {
+    const sim = createSim(R, [floor, bell, ...parts]);
+    setup(sim);
+    const out = { strikes: 0, goals: 0 };
+    for (let i = 0; i < 600; i++) {
+      sim.step();
+      out.strikes += sim.takeBellStrikes().length;
+      out.goals += sim.takeGoalHits().length;
+    }
+    sim.dispose();
+    return out;
+  };
+  const two = strikes([woodBall(3, -400, 40), woodBall(4, -2400, 40)], (s) => {
+    s.setLinvel(3, 1, 0, -25);
+    s.setLinvel(4, 1, 0, -25);
+  });
+  assert.ok(two.strikes >= 2, `both balls ring it (${two.strikes} strikes)`);
+  assert.equal(two.goals, 1, 'the goal still counts once');
+
+  const gentle = strikes([woodBall(3, -300, 40)], (s) => s.setLinvel(3, 0.25, 0, -6.25));
+  assert.ok(gentle.strikes >= 1, 'a gentle roll at 0.25 m/s rings it');
+
+  const knock = strikes([woodBall(3, -100, 40), woodBall(4, -800, 40)], (s) =>
+    s.setLinvel(4, 1.5, 0, -37.5),
+  );
+  assert.ok(knock.strikes >= 1, 'a ball knocked into the bell by another rings it');
+
+  const resting = strikes([woodBall(3, -100, 40)], () => {});
+  assert.equal(resting.strikes, 0, 'a ball resting against it never rings it');
+});
