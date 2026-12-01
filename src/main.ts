@@ -20,6 +20,8 @@ import { createLevelSelect } from './ui/level-select.ts';
 import { createLevelComplete } from './ui/level-complete.ts';
 import { createProgress } from './game/progress.ts';
 import { GARAGE_ORDER } from './levels/garage.ts';
+import { buildCost, evaluateMedals } from './game/medals.ts';
+import { checkRobustness, levelSeed, type RobustnessResult } from './sim/robustness.ts';
 import { createSceneView, type DrawPart } from './render/scene.ts';
 import { attachKeyboardMouse } from './input/keyboard-mouse.ts';
 import { createGamepadInput, padFamily } from './input/gamepad.ts';
@@ -60,6 +62,34 @@ function machineBox(parts: readonly PartSpec[]) {
   return Number.isFinite(minX)
     ? { minX, maxX, minY, maxY }
     : { minX: -1500, maxX: 1500, minY: 0, maxY: 1500 };
+}
+
+/** The Robustness seal in a Web Worker (tech.md rule 6); on the main thread if workers fail. */
+function runRobustness(
+  levelParts: readonly PartSpec[],
+  playerParts: readonly PartSpec[],
+  seed: number,
+): Promise<RobustnessResult> {
+  return new Promise((resolve) => {
+    const fallback = async () =>
+      resolve(checkRobustness(await initRapier(), levelParts, playerParts, seed));
+    try {
+      const worker = new Worker(new URL('./workers/robustness.worker.ts', import.meta.url), {
+        type: 'module',
+      });
+      worker.onmessage = (e: MessageEvent<RobustnessResult>) => {
+        resolve(e.data);
+        worker.terminate();
+      };
+      worker.onerror = () => {
+        worker.terminate();
+        void fallback();
+      };
+      worker.postMessage({ levelParts, playerParts, seed });
+    } catch {
+      void fallback();
+    }
+  });
 }
 
 /** window.localStorage, or null when the browser blocks it. */
@@ -108,7 +138,7 @@ async function boot() {
   if (query.has('levels') || hash === 'levels' || (!editing && !requested && !query.has('level'))) {
     createLevelSelect(
       container,
-      garage.map((l) => ({ level: l, state: progress.state(l.id) })),
+      garage.map((l) => ({ level: l, state: progress.state(l.id), medals: progress.medals(l.id) })),
       [
         { route: 'freestyle', name: 'Freestyle', note: 'Build anything, save and share it' },
         {
@@ -125,7 +155,12 @@ async function boot() {
         JSON.stringify({
           screen: 'select',
           progress: progress.solved(),
-          levels: garage.map((l) => ({ id: l.id, name: l.name, state: progress.state(l.id) })),
+          levels: garage.map((l) => ({
+            id: l.id,
+            name: l.name,
+            state: progress.state(l.id),
+            medals: progress.medals(l.id),
+          })),
         });
       window.advanceTime = () => {};
     }
@@ -178,14 +213,60 @@ async function boot() {
         onRetry: () => dispatch({ type: 'reset' }),
       })
     : null;
+  // Medals (milestone 10): Elegance is decided at Works (the player's part cost), Spectacle
+  // as the run goes on (the score only grows), and the Robustness seal in a worker.
+  const targets = level.medals;
+  let medalRun = 0;
+  let spectacleShown = -1;
   bus.on('goalHit', ({ all }) => {
-    if (!all || !inGarage) return;
-    progress.solve(level.id);
-    complete?.show();
+    if (!all || !inGarage || !complete) return;
+    const runId = ++medalRun;
+    const cost = buildCost(game.build.parts);
+    const now = evaluateMedals({ works: true, cost, spectacle: 0, targets });
+    progress.solve(level.id, { elegance: now.elegance });
+    complete.set('works', { earned: true, detail: '' });
+    complete.set('elegance', {
+      earned: now.elegance,
+      detail: targets ? `cost ${cost} / ${targets.elegance}` : '',
+    });
+    spectacleShown = -1;
+    complete.set('robust', { earned: false, pending: true, detail: 'testing 20 nudged runs…' });
+    complete.show();
+    runRobustness(
+      level.parts,
+      game.build.parts.map((p) => p.spec),
+      levelSeed(level.id),
+    ).then((r) => {
+      if (runId !== medalRun) return; // a newer run (or a Reset) owns the panel now
+      if (r.sealed) progress.award(level.id, { robust: true });
+      complete.set('robust', {
+        earned: r.sealed,
+        detail: r.sealed
+          ? `sealed (${r.passed}/${r.runs})`
+          : `${r.passed}/${r.runs} nudged runs worked`,
+      });
+    });
   });
   bus.on('modeChanged', ({ mode }) => {
-    if (mode === 'build') complete?.hide();
+    if (mode !== 'build') return;
+    medalRun += 1;
+    complete?.hide();
   });
+  /** Each frame: live Spectacle on the panel, and the HUD's cost and targets line. */
+  const updateMedals = () => {
+    if (!targets) return;
+    const cost = buildCost(game.build.parts);
+    hud.setTargets(
+      `Parts cost ${cost} · ◆ Elegance ≤ ${targets.elegance} · ★ Spectacle ≥ ${targets.spectacle}`,
+    );
+    if (!complete || medalRun === 0 || !game.sim || !game.allGoalsFired()) return;
+    const score = game.sim.spectacle().score;
+    if (score === spectacleShown) return;
+    spectacleShown = score;
+    const earned = score >= targets.spectacle;
+    if (earned) progress.award(level.id, { spectacle: true });
+    complete.set('spectacle', { earned, detail: `${score} / ${targets.spectacle}` });
+  };
   /** Replaces the board with a level's parts (editor Load, Freestyle load/New/paste). */
   const loadBoard = (l: LevelDef) => {
     if (game.mode.kind !== 'build') game.dispatch({ type: 'reset' });
@@ -343,6 +424,7 @@ async function boot() {
       reticle.style.left = `${p.x - r.left}px`;
       reticle.style.top = `${p.y - r.top}px`;
     }
+    updateMedals();
     tray.update(
       b.traySlots().map((slot) => {
         const allowed = b.allowedMaterials(slot.kind);
@@ -404,6 +486,8 @@ async function boot() {
         editor: editorPanel ? { active: true, ...editorPanel.meta() } : null,
         freestyle: freestyle ? { active: true } : null,
         screen: freestyle ? 'freestyle' : editing ? 'editor' : 'level',
+        medals: inGarage ? progress.medals(level.id) : null,
+        spectacle: game.sim ? game.sim.spectacle() : null,
         progress: progress.solved(),
         activeDevice: devices.device,
         trayHidden: tray.away,

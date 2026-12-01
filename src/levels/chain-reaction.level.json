@@ -19,5 +19,6 @@
     {"kind":"funnel","count":1},
     {"kind":"domino","count":4},
     {"kind":"bumper","count":1}
-  ]
+  ],
+  "medals": {"elegance":9,"spectacle":28}
 }

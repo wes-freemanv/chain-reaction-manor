@@ -9,6 +9,7 @@ import type { PartSpec } from '../../src/sim/parts.ts';
 import type { PartKind } from '../../src/sim/catalog.ts';
 import { kindOf } from '../../src/game/editor.ts';
 import { GARAGE_ORDER } from '../../src/levels/garage.ts';
+import { buildCost, evaluateMedals } from '../../src/game/medals.ts';
 import { readdirSync } from 'node:fs';
 
 async function works(file: string, solution: PartSpec[]): Promise<boolean> {
@@ -63,9 +64,10 @@ const dominoAt = (id: number, x: number, y: number) =>
 const SOLUTIONS: Record<string, PartSpec[]> = {
   'bridge-the-gap': [plank(1000, -100, 1250, 0)],
   'first-bell': [plank(1000, -1650, 1300, 355), plank(1001, -850, 1220, 355)],
+  // The cheapest known: 8 dominoes (the Elegance budget).
   'domino-effect': [
-    ...[-260, -110, 40, 190].map((x, i) => dominoAt(1000 + i, x, 100)),
-    ...[340, 490, 640, 790, 940].map((x, i) => dominoAt(1010 + i, x, 160)),
+    ...[-280, -110, 60].map((x, i) => dominoAt(1000 + i, x, 100)),
+    ...[265, 435, 605, 775, 945].map((x, i) => dominoAt(1010 + i, x, 160)),
   ],
   'into-the-cup': [plank(1000, -1500, 1100, 345), at(1001, 'funnel', -200, 400)],
   'spring-board': [at(1000, 'bumper', -1500, 120, 350, { mat: 'rubber' })],
@@ -88,6 +90,65 @@ test('garage levels', async () => {
       await works(`${id}.level.json`, solution),
       true,
       `${id}: the known solution works`,
+    );
+  }
+});
+
+/** A showy machine per level that reaches its Spectacle threshold (milestone 10). */
+const SHOWY: Record<string, PartSpec[]> = {
+  'bridge-the-gap': [plank(1000, -100, 1250, 355)],
+  'first-bell': [plank(1000, -1600, 1300, 0), plank(1001, -800, 1000, 0)],
+  'domino-effect': [
+    ...[-260, -130, 0, 130].map((x, i) => dominoAt(1000 + i, x, 100)),
+    ...[265, 390, 520, 650, 780, 910].map((x, i) => dominoAt(1010 + i, x, 160)),
+  ],
+  'into-the-cup': [plank(1000, -1500, 900, 350), at(1001, 'funnel', -200, 550)],
+  'spring-board': [at(1000, 'bumper', -1300, 220, 350, { mat: 'rubber' })],
+  'chain-reaction': [
+    ...SOLUTIONS['chain-reaction'],
+    ...[100, 160, 220, 280].map((x, i) => dominoAt(1010 + i, x, 100)),
+  ],
+};
+
+/** Runs a level with a solution; returns Works, the player's cost and the Spectacle score. */
+async function scoreRun(id: string, solution: PartSpec[]) {
+  const r = parseLevel(
+    readFileSync(new URL(`../../src/levels/${id}.level.json`, import.meta.url), 'utf8'),
+  );
+  assert.ok(r.ok);
+  const { game } = await makeGame(r.level, { armingTicks: 0 });
+  for (const spec of solution) game.build.loadPart(kindOf(spec), spec);
+  const cost = buildCost(game.build.parts);
+  game.dispatch({ type: 'runPause' });
+  for (let i = 0; i < 8000 && !game.ended; i++) game.tick();
+  return {
+    medals: evaluateMedals({
+      works: game.ended?.works ?? false,
+      cost,
+      spectacle: game.sim!.spectacle().score,
+      targets: r.level.medals,
+    }),
+    cost,
+    spectacle: game.sim!.spectacle().score,
+    targets: r.level.medals,
+  };
+}
+
+test('garage medals', async () => {
+  for (const id of GARAGE_ORDER) {
+    const cheap = await scoreRun(id, SOLUTIONS[id]);
+    assert.ok(cheap.targets, `${id} has medal targets`);
+    assert.equal(
+      cheap.medals.elegance,
+      true,
+      `${id}: the cheapest known solution earns Elegance (cost ${cheap.cost} / ${cheap.targets?.elegance})`,
+    );
+    const showy = await scoreRun(id, SHOWY[id]);
+    assert.equal(showy.medals.works, true, `${id}: the showy machine works`);
+    assert.equal(
+      showy.medals.spectacle,
+      true,
+      `${id}: the showy machine earns Spectacle (${showy.spectacle} / ${showy.targets?.spectacle})`,
     );
   }
 });

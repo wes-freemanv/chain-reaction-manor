@@ -51,12 +51,12 @@ Give every level replay value, following the gameplan's core hook: **Elegance** 
 
 ## Acceptance criteria
 
-- [ ] Part costs sum correctly. Elegance is earned exactly when Works and cost ≤ budget. Medal targets round-trip through the level format and invalid ones are rejected — test: `tests/unit/medals.test.ts`
-- [ ] Spectacle is deterministic and measures what it says: a domino row counts one link per domino and the `ball→domino` / `domino→domino` types; a ball's flight counts airtime; the same run twice gives the same score; the golden hash is unchanged — test: `tests/determinism/spectacle.test.ts`
-- [ ] The Robustness seal is deterministic (same machine, same seed, same verdict): a solid known solution is sealed, and a machine that only works by a hair is not — test: `tests/determinism/robustness.test.ts`
-- [ ] Every Garage level's known solution earns Elegance; each level has targets; the targets are in its level file — test: `tests/determinism/levels.test.ts::garage medals`
-- [ ] Progress keeps the best medals per level across reloads, and old progress (no medals) still loads — test: `tests/unit/progress.test.ts::medals`
-- [ ] In the browser, solving level 1 with one plank shows Works and Elegance on the level-complete panel, the Robustness seal finishes (worker), and the level-select card then shows the earned medals — test: `tests/browser/levels.mjs::medals`
+- [x] Part costs sum correctly. Elegance is earned exactly when Works and cost ≤ budget. Medal targets round-trip through the level format and invalid ones are rejected — test: `tests/unit/medals.test.ts`
+- [x] Spectacle is deterministic and measures what it says: a domino row counts one link per domino and the `ball→domino` / `domino→domino` types; a ball's flight counts airtime; the same run twice gives the same score; the golden hash is unchanged — test: `tests/determinism/spectacle.test.ts`
+- [x] The Robustness seal is deterministic (same machine, same seed, same verdict): a solid known solution is sealed, and a machine that only works by a hair is not — test: `tests/determinism/robustness.test.ts`
+- [x] Every Garage level's known solution earns Elegance; each level has targets; the targets are in its level file — test: `tests/determinism/levels.test.ts::garage medals`
+- [x] Progress keeps the best medals per level across reloads, and old progress (no medals) still loads — test: `tests/unit/progress.test.ts::medals`
+- [x] In the browser, solving level 1 with one plank shows Works and Elegance on the level-complete panel, the Robustness seal finishes (worker), and the level-select card then shows the earned medals — test: `tests/browser/levels.mjs::medals`
 - [ ] The medals make levels worth replaying — verified by user playtest
 
 ## Exit condition
@@ -72,3 +72,26 @@ User solves a level with the fewest parts and sees Elegance; replays it with a s
 ## Notes
 
 - **Spectacle weights:** w₁ = 3 (types), w₂ = 1 (links), w₃ = 2 (airtime, per second) are the first answer to the gameplan's open question. Tune in playtest.
+
+### Progress log (2026-12-01)
+
+- Red (`test(m10)` commit) → green. 94/94 Node tests, all five browser tests, smoke, and the Chromium golden pass; the golden hash is unchanged (scoring only reads the world).
+- **Targets were measured, not guessed.** Each level's Elegance budget is the cost of its cheapest known solution. Each Spectacle threshold was set from scripted searches for the showiest working machine:
+
+  | Level | Elegance budget | Spectacle threshold | Cheapest known | Showiest found |
+  |---|---|---|---|---|
+  | bridge-the-gap | 2 | 7 | 5 | 7 |
+  | first-bell | 4 | 8 | 6 | 8 |
+  | domino-effect | 8 | 21 | 8 dominoes | 21 with 10 dominoes (over budget) |
+  | into-the-cup | 5 | 11 | 10 | 11 |
+  | spring-board | 4 | 14 | 11 | 14 |
+  | chain-reaction | 9 | 28 | 19 | 32 with the spare dominoes |
+
+  `tests/determinism/levels.test.ts::garage medals` checks that the cheapest solution earns Elegance and a showy machine earns Spectacle, so every target stays reachable.
+- **Robustness:** the known solutions seal 20/20 except first-bell's (17/20), so its seal needs a sturdier build. A level-1 plank perched near the edge works as built but passes only 1 of 6 nudged runs. That's the robustness test's "works by a hair" case.
+- **Domino effect:** its test solution is now the 8-domino build (the Elegance budget).
+- **UI:**
+  - The HUD shows "Parts cost N · ◆ Elegance ≤ B · ★ Spectacle ≥ S".
+  - The level-complete panel lists all four medals: Spectacle updates live as the run continues, and the seal shows "testing 20 nudged runs…" until the worker answers.
+  - Level-select cards show ◆ ★ ⬢, lit when earned. Medals are kept in `crm.progress.v1` and only ever added.
+- **Worker:** `src/workers/robustness.worker.ts`, bundled by Vite (it carries its own copy of Rapier). If workers are unavailable it falls back to the main thread.

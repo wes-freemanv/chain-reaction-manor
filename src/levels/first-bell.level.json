@@ -14,5 +14,6 @@
     {"kind":"plank","count":2,"materials":["wood","steel","ice"]},
     {"kind":"domino","count":4},
     {"kind":"bumper","count":1}
-  ]
+  ],
+  "medals": {"elegance":4,"spectacle":8}
 }

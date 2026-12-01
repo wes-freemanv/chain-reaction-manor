@@ -13,5 +13,6 @@
   ],
   "tray": [
     {"kind":"domino","count":10}
-  ]
+  ],
+  "medals": {"elegance":8,"spectacle":21}
 }

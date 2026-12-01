@@ -46,4 +46,4 @@ test('robustness seal', () => {
 });
 
 /** Found by search in milestone 10: works as built, fails under small nudges. */
-const MARGINAL: PartSpec = plank(1000, 0, 0, 0); // replaced once measured
+const MARGINAL: PartSpec = plank(1000, 50, 1200, 345);

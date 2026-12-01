@@ -11,6 +11,7 @@ import {
   type Triggers,
 } from './triggers.ts';
 import { MATERIALS } from './materials.ts';
+import { createSpectacle, type SpectacleScore } from './spectacle.ts';
 import {
   GRAVITY_Y,
   SETTLE_SPEED_MPS,
@@ -22,6 +23,7 @@ import {
 const G = -GRAVITY_Y;
 
 export type { BellStrike, GoalHit } from './triggers.ts';
+export type { SpectacleScore } from './spectacle.ts';
 
 export interface BodyState {
   id: number;
@@ -55,6 +57,8 @@ export interface Sim {
   angvelZ(id: number): number;
   rebuild(): void;
   readBodies(): BodyState[];
+  /** Spectacle measures of this run so far (milestone 10). */
+  spectacle(): SpectacleScore;
   /** Goal part IDs in this world (ascending). */
   readonly goalIds: readonly number[];
   /** Goal hits since the last call (each goal fires at most once per run). */
@@ -71,6 +75,7 @@ export function createSim(R: Rapier, parts: readonly PartSpec[], opts: SimOption
   const snapshots = new Map<number, Uint8Array>();
   let built: BuiltWorld = buildWorld(R, parts);
   let triggers: Triggers = createTriggers(built);
+  let spectacle = createSpectacle(built);
   let stepCount = 0;
   /** Consecutive steps every material body has been nearly still. */
   let stillSteps = 0;
@@ -88,6 +93,7 @@ export function createSim(R: Rapier, parts: readonly PartSpec[], opts: SimOption
       stepCount += 1;
       stillSteps = materialBodiesStill(built) ? stillSteps + 1 : 0;
       triggers.afterStep(stepCount);
+      spectacle.afterStep();
       if (checkpoints.has(stepCount)) snapshots.set(stepCount, built.world.takeSnapshot());
     },
     setLinvel(id, vx, vy, wz) {
@@ -105,12 +111,16 @@ export function createSim(R: Rapier, parts: readonly PartSpec[], opts: SimOption
       built.world.free();
       built = buildWorld(R, parts);
       triggers = createTriggers(built);
+      spectacle = createSpectacle(built);
       stepCount = 0;
       stillSteps = 0;
       snapshots.clear();
     },
     get goalIds() {
       return triggers.goalIds;
+    },
+    spectacle() {
+      return spectacle.score();
     },
     takeGoalHits() {
       return triggers.take();

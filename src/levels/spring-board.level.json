@@ -13,5 +13,6 @@
   "tray": [
     {"kind":"bumper","count":1},
     {"kind":"plank","count":2}
-  ]
+  ],
+  "medals": {"elegance":4,"spectacle":14}
 }

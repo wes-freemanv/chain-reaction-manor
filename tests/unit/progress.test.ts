@@ -54,3 +54,23 @@ test('corrupt or blocked storage reads as nothing solved', () => {
   assert.equal(p.state('a'), 'solved', 'kept in memory for this session');
   assert.equal(createProgress(null, ORDER).state('a'), 'unlocked');
 });
+
+test('medals', () => {
+  const storage = memoryStorage();
+  // Old progress (milestone 09, no medals) still loads.
+  storage.data.set('crm.progress.v1', JSON.stringify({ solved: ['a'] }));
+  const p = createProgress(storage, ORDER);
+  assert.deepEqual(p.medals('a'), { elegance: false, spectacle: false, robust: false });
+  // Best medals are kept: once earned, a medal stays.
+  p.solve('a', { elegance: true, spectacle: false, robust: false });
+  p.solve('a', { elegance: false, spectacle: true, robust: false });
+  p.award('a', { robust: true });
+  assert.deepEqual(p.medals('a'), { elegance: true, spectacle: true, robust: true });
+  const again = createProgress(storage, ORDER);
+  assert.deepEqual(
+    again.medals('a'),
+    { elegance: true, spectacle: true, robust: true },
+    'survives a reload',
+  );
+  assert.deepEqual(again.medals('b'), { elegance: false, spectacle: false, robust: false });
+});

@@ -48,6 +48,15 @@ try {
     await page.evaluate('document.querySelector(".level-complete")?.hidden === false'),
     'level-complete panel shown',
   );
+  // Milestone 10 medals: one plank is within the Elegance budget; the seal runs in a worker.
+  const medal = (key, attr) =>
+    page.evaluate(
+      `document.querySelector('.level-complete [data-medal="${key}"]')?.dataset.${attr} ?? null`,
+    );
+  t.eq(await medal('elegance', 'earned'), 'true', 'Elegance earned with one plank');
+  for (let i = 0; i < 100 && (await medal('robust', 'pending')) === 'true'; i++) await sleep(100);
+  t.eq(await medal('robust', 'pending'), 'false', 'the Robustness test finished (worker)');
+  t.eq(await medal('robust', 'earned'), 'true', 'a solid bridge earns the seal');
   await page.screenshot(`${SHOTS}/m09-complete.png`);
   const next = await href('.level-complete [data-action="next"]');
   t.ok(next, 'Next level link');
@@ -59,7 +68,7 @@ try {
   await page.goto(new URL(next, base).href);
   t.eq((await page.state()).level, 'first-bell', 'Next level opens level 2');
 
-  // The select screen shows the progress, and keeps it across a reload.
+  // The select screen shows the progress and medals, and keeps them across a reload.
   for (let i = 0; i < 2; i++) {
     await page.goto(base);
     s = await page.state();
@@ -68,6 +77,8 @@ try {
       ['solved', 'unlocked', 'locked'],
       i ? 'progress survives a reload' : 'level 1 solved, level 2 unlocked',
     );
+    const m = s.levels.find((l) => l.id === 'bridge-the-gap').medals;
+    t.eq([m.elegance, m.robust], [true, true], 'level 1 card keeps its medals');
   }
 } catch (e) {
   t.failures.push(String(e.stack ?? e));

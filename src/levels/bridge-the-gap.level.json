@@ -12,5 +12,6 @@
   ],
   "tray": [
     {"kind":"plank","count":1}
-  ]
+  ],
+  "medals": {"elegance":2,"spectacle":7}
 }

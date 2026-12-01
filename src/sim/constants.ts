@@ -208,3 +208,32 @@ export const RESIZE_MIN_HALF_MM = 5;
 export const SETTLE_SPEED_MPS = 0.005;
 export const SETTLE_SPIN_RADPS = 0.1;
 export const SETTLE_STEPS = 60;
+
+// ---- Milestone 10: medals ---------------------------------------------------------------------
+
+/** Part costs (Elegance): the player's total must be within the level's budget. */
+export const PART_COSTS = {
+  domino: 1,
+  box: 1,
+  plank: 2,
+  'golf-ball': 2,
+  'ping-pong-ball': 2,
+  ball: 3,
+  funnel: 3,
+  bumper: 4,
+  chute: 4,
+  bell: 0,
+  cup: 0,
+} as const;
+/** Spectacle = types × W_TYPES + links × W_LINKS + airtime (s) × W_AIRTIME, rounded down. */
+export const SPECTACLE_W_TYPES = 3;
+export const SPECTACLE_W_LINKS = 1;
+export const SPECTACLE_W_AIRTIME = 2;
+/** A part counts as moving above this speed, and as at rest below REST (m/s). */
+export const SPECTACLE_MOVING_MPS = 0.2;
+export const SPECTACLE_REST_MPS = 0.05;
+/** Robustness seal: re-runs, jitter fraction of a part's size (min 1 mm) and of its density. */
+export const ROBUSTNESS_RUNS = 20;
+export const ROBUSTNESS_JITTER = 0.02;
+/** A robustness run (and any headless verdict) gives up after this long, in steps. */
+export const ROBUSTNESS_MAX_STEPS = 60 * 120;

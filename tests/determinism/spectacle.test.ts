@@ -61,12 +61,12 @@ test('chain links and transfer types', () => {
 });
 
 test('airtime', () => {
-  // A ball dropped 1 m: about 0.44 s in the air before it first lands.
+  // A ball dropped 1 m: 0.44 s falling, plus its bounces (wood bounces ≈ 0.45), so about 0.9 s.
   const s = runFor(
     [floor, { id: 2, type: 'ball', x: 0, y: 1040, rot: 0, r: 40, mat: 'wood' }],
     240,
   );
-  assert.ok(s.airtime > 0.35 && s.airtime < 0.7, `airtime ${s.airtime}`);
+  assert.ok(s.airtime > 0.7 && s.airtime < 1.2, `airtime ${s.airtime}`);
   assert.equal(s.score, Math.floor(s.types.length * 3 + s.links + s.airtime * 2));
 });
 
