@@ -28,6 +28,7 @@ import { createGamepadInput, padFamily } from './input/gamepad.ts';
 import { createDeviceTracker } from './input/device-tracker.ts';
 import { attachPoints } from './input/attach-points.ts';
 import { createTray } from './ui/tray.ts';
+import { createScrubber } from './ui/scrubber.ts';
 import { createHud } from './ui/hud.ts';
 import { createSfx, type SfxLogEntry } from './audio/sfx.ts';
 
@@ -182,10 +183,12 @@ async function boot() {
   ui.className = editing ? 'ui editor-mode' : 'ui';
   container.appendChild(ui);
 
+  // Set once the run-time render state exists (below); scrubbing shows the new playhead.
+  let showPlayhead = () => {};
   const dispatch = (a: Action) => {
     if (a.type === 'pan') view.camera.pan(a.dx, a.dy);
     else if (a.type === 'zoom') view.camera.zoom(a.delta);
-    else game.dispatch(a);
+    else if (game.dispatch(a) && (a.type === 'scrub' || a.type === 'scrubTo')) showPlayhead();
   };
   const tray = createTray(ui, level.tray, (slot) => dispatch({ type: 'pick', slot }));
   // HUD: a Levels link back to the select screen; dev builds also list every level.
@@ -313,6 +316,7 @@ async function boot() {
         trayCount: level.tray.length,
         cursor: b.cursor,
         attachPoints: attachPoints(b.allParts(), b.holding?.mode === 'move' ? b.holding.id : null),
+        run: game.mode.kind !== 'run' ? null : game.mode.sub === 'paused' ? 'paused' : 'playing',
       };
     },
     emit: dispatch,
@@ -336,6 +340,20 @@ async function boot() {
   let curr: BodyState[] = [];
   let hashes: Record<string, string> = {};
   let runGeneration = 0;
+  showPlayhead = () => {
+    prev = curr = game.bodiesAt(game.playhead);
+  };
+  const scrubber = createScrubber(ui, {
+    playPause: () => dispatch({ type: 'runPause' }),
+    scrubTo: (step) => dispatch({ type: 'scrubTo', step }),
+    slowmo: () => dispatch({ type: 'slowmo' }),
+  });
+  const timelineState = () => ({
+    playhead: game.playhead,
+    frontier: game.frontier,
+    paused: game.mode.kind === 'run' && game.mode.sub === 'paused',
+    slow: game.playSpeed !== 1,
+  });
 
   const drawParts = (): DrawPart[] => [
     ...level.parts.map((spec) => ({ owner: 'level' as const, spec })),
@@ -353,6 +371,7 @@ async function boot() {
   });
   bus.on('modeChanged', ({ mode }) => {
     tray.setAway(mode === 'run'); // out of the camera's way while the machine runs
+    scrubber.show(mode === 'run');
     if (mode !== 'build') return;
     runGeneration += 1;
     hashes = {};
@@ -373,14 +392,18 @@ async function boot() {
     else view.shake();
   });
 
-  /** One fixed tick: advances arming or the sim, and records snapshots for hashing. */
+  /** One fixed tick: advances arming, the playhead or the sim, and hashes snapshots. */
   const tick = () => {
     const before = game.sim?.stepCount ?? 0;
+    const head = game.playhead;
     game.tick();
     const sim = game.sim;
-    if (!sim || sim.stepCount === before) return;
-    prev = curr;
-    curr = sim.readBodies();
+    if (!sim) return;
+    if (game.playhead !== head) {
+      prev = curr;
+      curr = game.bodiesAt(game.playhead);
+    }
+    if (sim.stepCount === before) return;
     if (sim.snapshots.has(sim.stepCount)) {
       const gen = runGeneration;
       void checkpointHashes(sim).then((h) => {
@@ -438,6 +461,7 @@ async function boot() {
       }),
       held?.kind ?? null,
     );
+    if (!scrubber.root.hidden) scrubber.update(timelineState());
     fixtureHud?.update(game.sim?.stepCount ?? 0, hashes);
   };
 
@@ -447,7 +471,7 @@ async function boot() {
   const frame = (now: number) => {
     const dt = Math.min((now - last) / 1000, MAX_STEPS_PER_FRAME * SIM_DT);
     last = now;
-    acc += dt;
+    acc += game.mode.kind === 'run' ? dt * game.playSpeed : dt; // slow motion scales time
     input.update(dt);
     pad.update(dt);
     while (acc >= SIM_DT) {
@@ -491,6 +515,7 @@ async function boot() {
         progress: progress.solved(),
         activeDevice: devices.device,
         trayHidden: tray.away,
+        timeline: game.mode.kind === 'run' ? timelineState() : null,
         cursor: { x: Math.round(game.build.cursor.x), y: Math.round(game.build.cursor.y) },
         holding: b.holding
           ? {
@@ -527,7 +552,8 @@ async function boot() {
       });
     };
     window.advanceTime = (ms: number) => {
-      const ticks = Math.round(ms / 1000 / SIM_DT);
+      const speed = game.mode.kind === 'run' ? game.playSpeed : 1;
+      const ticks = Math.round((ms / 1000 / SIM_DT) * speed);
       for (let i = 0; i < ticks; i++) tick();
       render(1, ms / 1000);
     };

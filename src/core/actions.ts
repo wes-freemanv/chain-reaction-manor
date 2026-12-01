@@ -22,6 +22,10 @@ export type Action =
   | { type: 'resize'; axis: 'w' | 'h'; dir: 1 | -1 }
   | { type: 'delete' }
   | { type: 'runPause' }
+  /** Run timeline (milestone 11): step by sim steps, jump to a step, toggle slow motion. */
+  | { type: 'scrub'; steps: number }
+  | { type: 'scrubTo'; step: number }
+  | { type: 'slowmo' }
   | { type: 'reset' }
   /** Camera only (handled by render, not the game). Units: board mm. */
   | { type: 'pan'; dx: number; dy: number }

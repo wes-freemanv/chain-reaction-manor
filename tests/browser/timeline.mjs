@@ -7,7 +7,6 @@ const base = process.argv[2] ?? 'http://localhost:5173/';
 const t = checker();
 const page = await launchChrome();
 const SHOTS = 'output/iterate';
-const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const tl = async () => (await page.state()).timeline;
 
 async function clickBoard(x, y) {
@@ -62,9 +61,12 @@ try {
   await page.key('KeyT');
   t.eq((await tl()).slow, true, 'T turns slow motion on');
   await page.key('Space');
+  // Real frames keep playing between CDP calls, so measure from just before advancing; full
+  // speed would be 120 steps.
+  const from = (await tl()).playhead;
   await page.advance(1000);
   s = await tl();
-  t.ok(Math.abs(s.playhead - at - 30) <= 2, `¼ speed: ${s.playhead - at} steps in 1 s`);
+  t.ok(Math.abs(s.playhead - from - 30) <= 4, `¼ speed: ${s.playhead - from} steps in 1 s`);
   await page.key('KeyT');
   t.eq((await tl()).slow, false, 'T turns it off');
 

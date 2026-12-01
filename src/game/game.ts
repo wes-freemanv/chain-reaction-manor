@@ -14,6 +14,10 @@ import {
   RUN_TIME_CAP_STEPS,
 } from '../sim/constants.ts';
 import { BuildState, type EditResult } from './build-state.ts';
+import { createTimeline, type Timeline } from './timeline.ts';
+
+/** Slow motion plays the run at this fraction of real time (milestone 11). */
+const SLOWMO_SPEED = 0.25;
 import { BUILD, onRunPause, type Mode } from './game-mode.ts';
 
 export type { Mode } from './game-mode.ts';
@@ -38,6 +42,11 @@ export class Game {
   /** Goals fired in the current run, by part ID. */
   readonly firedGoals = new Set<number>();
   private armingLeft = 0;
+  /** Run recording and playhead (milestone 11). Only the frontier steps the sim. */
+  private timeline: Timeline | null = null;
+  playhead = 0;
+  /** Play speed: 1, or 0.25 in slow motion (the frame loop scales time by it). */
+  playSpeed = 1;
 
   constructor(
     R: Rapier,
@@ -67,6 +76,10 @@ export class Game {
       case 'runPause':
         this.runPause();
         return true;
+      case 'scrub':
+      case 'scrubTo':
+      case 'slowmo':
+        return this.timelineAction(action);
       case 'reset':
         return this.reset();
     }
@@ -122,8 +135,16 @@ export class Game {
       if (--this.armingLeft <= 0) this.setPlaying();
       return;
     }
-    if (this.mode.sub !== 'playing' || this.ended || !this.sim) return;
+    if (this.mode.sub !== 'playing' || !this.sim || !this.timeline) return;
+    // Behind the frontier: replay the recording (events already happened, live).
+    if (this.playhead < this.frontier) {
+      this.playhead += 1;
+      return;
+    }
+    if (this.ended) return;
     this.sim.step();
+    this.timeline.push(this.sim.readBodies());
+    this.playhead = this.frontier;
     for (const strike of this.sim.takeBellStrikes()) this.bus.emit('bellStruck', strike);
     for (const hit of this.sim.takeGoalHits()) {
       this.firedGoals.add(hit.id);
@@ -139,6 +160,32 @@ export class Game {
       this.ended = { step: this.sim.stepCount, reason, works: this.allGoalsFired() };
       this.bus.emit('runEnded', this.ended);
     }
+  }
+
+  /** Newest recorded step (the sim's own step count during a run). */
+  get frontier(): number {
+    return this.timeline ? this.timeline.length - 1 : 0;
+  }
+
+  /** Recorded body states at a step (clamped to the recording). */
+  bodiesAt(step: number) {
+    return this.timeline ? this.timeline.frame(step) : [];
+  }
+
+  /** Scrub, jump or toggle slow motion. Run-only; scrubbing pauses. */
+  private timelineAction(
+    a: { type: 'scrub'; steps: number } | { type: 'scrubTo'; step: number } | { type: 'slowmo' },
+  ): boolean {
+    if (this.mode.kind !== 'run' || !this.timeline) return false;
+    if (a.type === 'slowmo') {
+      this.playSpeed = this.playSpeed === 1 ? SLOWMO_SPEED : 1;
+      return true;
+    }
+    if (this.mode.sub === 'arming') this.setPlaying();
+    if (this.mode.sub === 'playing') this.setMode({ kind: 'run', sub: 'paused' });
+    const target = a.type === 'scrub' ? this.playhead + a.steps : a.step;
+    this.playhead = Math.max(0, Math.min(this.frontier, Math.round(target)));
+    return true;
   }
 
   /** Goal part IDs of this level (ascending). */
@@ -166,6 +213,8 @@ export class Game {
       });
       this.ended = null;
       this.firedGoals.clear();
+      this.timeline = createTimeline(this.sim.readBodies());
+      this.playhead = 0;
       this.armingLeft = this.opts.armingTicks ?? RUN_ARMING_TICKS;
       if (this.armingLeft <= 0) return this.setPlaying();
       this.setMode(next);
@@ -189,6 +238,9 @@ export class Game {
     this.sim = null;
     this.ended = null;
     this.firedGoals.clear();
+    this.timeline = null;
+    this.playhead = 0;
+    this.playSpeed = 1;
     this.setMode(BUILD);
     return true;
   }

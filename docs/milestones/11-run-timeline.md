@@ -40,11 +40,11 @@ The gameplan's Run phase: *"Watch the machine play out. Scrub the timeline, slow
 
 ## Acceptance criteria
 
-- [ ] The timeline records one frame per sim step and returns any recorded frame exactly — test: `tests/unit/timeline.test.ts`
-- [ ] Scrubbing to step n shows exactly the state a fresh run has at step n. Resuming from there replays to the frontier and continues, and the step-600 hash equals an uninterrupted run's — test: `tests/determinism/timeline.test.ts::scrub and resume`
-- [ ] Goals and bell strikes fire once: scrubbing back and replaying past them emits no new `goalHit` or `bellStruck` — test: `tests/determinism/timeline.test.ts::events fire once`
-- [ ] Slow motion plays at ¼ speed (four fixed ticks per sim step), `,` / `.` step exactly one step and pause, and stepping clamps to [0, frontier] — test: `tests/unit/timeline.test.ts::controls`
-- [ ] In the browser:
+- [x] The timeline records one frame per sim step and returns any recorded frame exactly — test: `tests/unit/timeline.test.ts`
+- [x] Scrubbing to step n shows exactly the state a fresh run has at step n. Resuming from there replays to the frontier and continues, and the step-600 hash equals an uninterrupted run's — test: `tests/determinism/timeline.test.ts::scrub and resume`
+- [x] Goals and bell strikes fire once: scrubbing back and replaying past them emits no new `goalHit` or `bellStruck` — test: `tests/determinism/timeline.test.ts::events fire once`
+- [x] Slow motion plays at ¼ speed (four fixed ticks per sim step), `,` / `.` step exactly one step and pause, and stepping clamps to [0, frontier] — test: `tests/unit/timeline.test.ts::controls`
+- [x] In the browser:
   - pausing and dragging the scrubber to about half shows the recorded state there
   - `.` steps forward one step
   - `T` shows slow motion
@@ -65,4 +65,18 @@ User runs a machine, pauses mid-chain, drags back to watch a domino fall again, 
 
 ## Notes
 
-- **Memory:** a 60 s run records 7,200 frames × (bodies × 6 floats). With 30 bodies that's about 5 MB as Float32, fine for a browser.
+- **Memory:** a 60 s run records 7,200 frames × (bodies × 9 floats: position, rotation, planar velocity). With 30 bodies that's about 7.8 MB as Float32, fine for a browser.
+
+### Progress log (2026-12-01)
+
+- Red (`test(m11)` commit) → green. 99/99 Node tests, all six browser tests, smoke and the Chromium golden pass. The sim is untouched, so the golden hash is unchanged.
+- **How it works:**
+  - `src/game/timeline.ts` packs each step's bodies into a Float32 frame.
+  - `Game` keeps `playhead` and `frontier`. `tick()` advances the playhead through the recording and steps the sim only at the frontier, so events (goals, dings, WORKS!) fire only on live steps.
+  - The new actions `scrub`, `scrubTo` and `slowmo` work only during a run. Scrubbing pauses.
+- **Frame loop:** time is scaled by `playSpeed` (¼ in slow motion), so slow motion is four real ticks per sim step, and `advanceTime` honours it. The renderer interpolates between the playhead's frames, so the director camera films scrubbed moments too.
+- **UI:**
+  - The scrubber (`src/ui/scrubber.ts`) replaces the tray at the bottom during runs: play/pause, a draggable track with the playhead, the time, and a ¼× toggle.
+  - The run hints list `, / .` and `T`.
+  - Gamepad: LT/RT scrub while paused (harder press = faster); Y toggles slow motion during runs (it stays "free placement" in build).
+- **Browser test note:** real animation frames keep playing between CDP calls, so the slow-motion check measures from just before `advanceTime` (±4 steps; full speed would be 120).

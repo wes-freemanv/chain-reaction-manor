@@ -51,6 +51,8 @@ export interface PadContext {
   cursor: Pt;
   /** Soft-snap targets, mm. */
   attachPoints: readonly Pt[];
+  /** Run state (milestone 11): triggers scrub while paused, Y toggles slow motion. */
+  run?: 'playing' | 'paused' | null;
 }
 
 /** Radial deadzone: zero inside, rescaled to the full 0..1 range outside, direction kept. */
@@ -90,8 +92,17 @@ export function mapPad(
     actions.push({ type: 'cursorMove', x: next.x, y: next.y });
   }
 
+  // Paused run: the triggers scrub, one step on press then faster the harder they're held.
+  if (ctx.run === 'paused') {
+    const lt = curr.buttons[PAD.LT] ?? 0;
+    const rt = curr.buttons[PAD.RT] ?? 0;
+    const steps = (t: number, b: number) =>
+      pressed(b) ? 1 : t > TRIGGER_ON ? Math.round(t * 2) : 0;
+    const net = steps(rt, PAD.RT) - steps(lt, PAD.LT);
+    if (net !== 0) actions.push({ type: 'scrub', steps: net });
+  }
   // Triggers: fine rotation while holding a part; otherwise the zoom modifier.
-  const trigger = down(curr, PAD.LT) || down(curr, PAD.RT);
+  const trigger = ctx.run !== 'paused' && (down(curr, PAD.LT) || down(curr, PAD.RT));
   if (ctx.holding) {
     if (pressed(PAD.LT)) actions.push({ type: 'rotateFine', dir: 1 });
     if (pressed(PAD.RT)) actions.push({ type: 'rotateFine', dir: -1 });
@@ -110,8 +121,12 @@ export function mapPad(
   if (released(PAD.A)) actions.push({ type: 'release' });
   if (pressed(PAD.B)) actions.push({ type: 'delete' });
   if (pressed(PAD.X)) actions.push({ type: 'swapMaterial', dir: 1 });
-  if (pressed(PAD.Y)) actions.push({ type: 'toggleSnap', held: true });
-  if (released(PAD.Y)) actions.push({ type: 'toggleSnap', held: false });
+  if (ctx.run) {
+    if (pressed(PAD.Y)) actions.push({ type: 'slowmo' });
+  } else {
+    if (pressed(PAD.Y)) actions.push({ type: 'toggleSnap', held: true });
+    if (released(PAD.Y)) actions.push({ type: 'toggleSnap', held: false });
+  }
   if (pressed(PAD.LB)) actions.push({ type: 'rotateCoarse', dir: 1 });
   if (pressed(PAD.RB)) actions.push({ type: 'rotateCoarse', dir: -1 });
   if (pressed(PAD.START)) actions.push({ type: 'runPause' });
