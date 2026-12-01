@@ -91,3 +91,24 @@ test('chute', () => {
   // within 20° of horizontal: |vy| <= tan(20°) * vx ≈ 0.364 vx
   assert.ok(Math.abs(exit!.vy) <= 0.364 * exit!.vx, `exit angle vx ${exit!.vx} vy ${exit!.vy}`);
 });
+
+test('chute keeps the ball fast', () => {
+  // Playtest 2026-12-01: "the chute is still too slow". A wood ball released at the mouth
+  // rolls 0.6 m down the curve; ideal rolling exit speed is sqrt(10/7 g h) ≈ 2.80 m/s.
+  const sim = createSim(R, [
+    floor,
+    { id: 2, type: 'chute', x: 0, y: 1000, rot: 0, mat: 'wood' },
+    woodBall(3, -259, 1300),
+  ]);
+  let exit: { vx: number; vy: number } | null = null;
+  for (let i = 0; i < 360 && !exit; i++) {
+    sim.step();
+    const b = sim.readBodies().find((s) => s.id === 3)!;
+    if (b.x > 0.32) exit = { vx: b.vx, vy: b.vy };
+  }
+  sim.dispose();
+  assert.ok(exit, 'ball leaves the chute');
+  const speed = Math.sqrt(exit!.vx * exit!.vx + exit!.vy * exit!.vy);
+  assert.ok(speed >= 0.85 * 2.8, `exit speed ${speed} m/s (≥ 85% of the ideal 2.80)`);
+  assert.ok(Math.abs(exit!.vy) <= 0.364 * exit!.vx, 'and still leaves within 20° of level');
+});
