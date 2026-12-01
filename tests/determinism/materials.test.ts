@@ -228,3 +228,35 @@ test('material runs are deterministic', async () => {
   };
   assert.equal(await hashAt600(), await hashAt600());
 });
+
+test('sanded wood: balls roll freely, driven by gravity', () => {
+  // Playtest 2026-12-01: "imagine each wooden part has been smoothly sanded. The balls should
+  // roll with little to no resistance; account for gravity."
+  // Flat: a wood ball rolling at 1 m/s on wood keeps almost all of its speed for 2 s.
+  const flat = createSim(R, [floor('wood'), ball(2, 'wood', 0, 40)]);
+  flat.setLinvel(2, 1, 0, -25); // rolling: w = -v / r
+  stepN(flat, 240);
+  const v = bodyOf(flat, 2).vx;
+  flat.dispose();
+  assert.ok(v > 0.93, `still rolling at ${v} m/s after 2 s`);
+
+  // Slope: down a 10° wood plank a solid ball gains speed at about (5/7) g sin 10° ≈ 1.22 m/s².
+  const ramp = createSim(R, [
+    { id: 1, type: 'static-box', x: 0, y: 0, rot: 350, hw: 3000, hh: 20, mat: 'wood' },
+    // cos10 ≈ 0.985, sin10 ≈ 0.174: 60 mm above the plank's centre line along its normal.
+    { id: 2, type: 'ball', x: -1490, y: 322, rot: 0, r: 40, mat: 'wood' },
+  ]);
+  stepN(ramp, 120);
+  const b = bodyOf(ramp, 2);
+  ramp.dispose();
+  const speed = Math.sqrt(b.vx * b.vx + b.vy * b.vy);
+  assert.ok(speed > 1.1 && speed < 1.35, `after 1 s down 10°: ${speed} m/s (expect ≈1.22)`);
+
+  // Felt still stops a ball quickly.
+  const felt = createSim(R, [floor('felt'), ball(2, 'wood', 0, 40)]);
+  felt.setLinvel(2, 2, 0, -50);
+  stepN(felt, 600);
+  const x = bodyOf(felt, 2).x;
+  felt.dispose();
+  assert.ok(x < 2, `felt stops a 2 m/s ball within 2 m (${x} m)`);
+});
