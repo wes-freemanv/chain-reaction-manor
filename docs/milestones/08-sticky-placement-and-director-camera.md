@@ -58,6 +58,7 @@ Both revise milestone 02 feel decisions: #1 "Empty hand after place" and #9 "Run
 
   — test: `tests/browser/build-run-reset.mjs::sticky placement`, `::director camera`
 - [x] (Playtest 2026-12-01) Sanded wood: a wood ball rolling at 1 m/s on wood keeps more than 0.93 m/s after 2 s; down a 10° wood plank it gains speed at about (5/7)·g·sin 10° (1.1–1.35 m/s after 1 s); felt still stops a 2 m/s ball within 2 m — test: `tests/determinism/materials.test.ts::sanded wood: balls roll freely, driven by gravity`
+- [x] (Playtest 2026-12-01) The chute keeps a ball's speed: released at its mouth, a wood ball leaves at ≥ 85% of the ideal rolling speed (≈2.8 m/s), within 20° of level — test: `tests/determinism/fun-parts.test.ts::chute keeps the ball fast`
 - [ ] Building is quicker and runs are nicer to watch: slower, further back, with readable cuts — verified by user playtest
 
 ## Exit condition
@@ -102,3 +103,14 @@ User picks dominoes once and clicks a row of them, presses Space, and watches th
   - Sliding friction is unchanged, so wood blocks still grip.
 - **Result:** a wood ball keeps 1 m/s for seconds on the flat, and gravity drives it down slopes at the textbook (5/7)·g·sinθ. Every existing test still passes, including the first-bell solvability test and the golden hash (legacy bodies have no rolling resistance).
 - **material-lab:** the wood ball now carries about 1.3 m/s the length of its shelf, like the ice ball; felt still stops it about 0.4 m past its ramp.
+
+### Playtest 2026-12-01: chute too slow
+
+- **User:** "The chute is still too slow."
+- **Measured:** released at the mouth, a wood ball left at 1.51 m/s against an ideal of 2.81 m/s (energy conservation for a rolling ball, √(10/7·g·h) over the 0.6 m drop). It sped up for 0.4 s, then slowed while still going downhill.
+- **Cause:** 45 separate box colliders. Rapier's contacts catch on the joints between them ("internal edges"), and with the chute's zero bounce, every catch is lost speed. In a plain-Rapier head-to-head, 2° boxes exited at 1.48 m/s and a smooth trimesh with `FIX_INTERNAL_EDGES` at 2.65.
+- **Fix:**
+  - The chute's physics is now one smooth trimesh (`chuteSurface()`: a vertex every 1° from the angle table, plus the flat exit lip in the same mesh) with `FIX_INTERNAL_EDGES_TWO_SIDED`. Two-sided because a one-sided mesh let a ball thrown at the chute's back pass through.
+  - A separate lip box made the ball hop at the junction, which is why the lip is part of the mesh.
+  - Placement and rendering still use the segment outline, which lies on the same curve.
+- **Result:** exit 2.63 m/s from the mouth (94% of ideal) and 3.23 of 3.27 m/s when dropped in from 20 cm (99%), leaving level. All other tests unchanged, and the golden hash is unchanged.

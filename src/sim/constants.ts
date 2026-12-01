@@ -179,6 +179,8 @@ export const CHUTE_SEGMENT_HALF_MM = 13;
 /** Chutes guide rather than bounce: their surfaces absorb bounce (restitution 0). With wood's
  * bounce, balls hopped down the curve and left it at odd angles (playtest 2026-11-30). */
 export const CHUTE_RESTITUTION = 0;
+/** Chute physics surface: one smooth trimesh with a vertex every this many degrees. */
+export const CHUTE_SURFACE_STEP_DEG = 1;
 /** Flat exit lip at the bottom end so a spinning ball rolls off cleanly, mm. */
 export const CHUTE_LIP_HALF_MM = 40;
 /** Bell goal half-size (physics box), mm, and the arrival speed that rings it. */
