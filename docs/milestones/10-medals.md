@@ -2,7 +2,7 @@
 
 ## Status
 
-in-progress
+done (2026-12-01)
 
 ## Objective
 
@@ -57,7 +57,7 @@ Give every level replay value, following the gameplan's core hook: **Elegance** 
 - [x] Every Garage level's known solution earns Elegance; each level has targets; the targets are in its level file — test: `tests/determinism/levels.test.ts::garage medals`
 - [x] Progress keeps the best medals per level across reloads, and old progress (no medals) still loads — test: `tests/unit/progress.test.ts::medals`
 - [x] In the browser, solving level 1 with one plank shows Works and Elegance on the level-complete panel, the Robustness seal finishes (worker), and the level-select card then shows the earned medals — test: `tests/browser/levels.mjs::medals`
-- [ ] The medals make levels worth replaying — verified by user playtest
+- [x] The medals make levels worth replaying — verified by user playtest 2026-12-01 ("feels good now")
 
 ## Exit condition
 
