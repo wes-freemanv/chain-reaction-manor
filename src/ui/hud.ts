@@ -34,7 +34,7 @@ export function createHud(
   bus: EventBus<GameEvents>,
   levelName: string,
   levels: readonly LevelLink[] = [],
-): { setPrompts(set: PromptSet): void } {
+): { setPrompts(set: PromptSet): void; setTargets(text: string): void } {
   const el = document.createElement('div');
   el.className = 'hud';
   el.innerHTML =
@@ -102,7 +102,14 @@ export function createHud(
   bus.on('modeChanged', ({ mode: m }) => {
     if (m === 'build') banner.hidden = true;
   });
+  // Medal targets and the running part cost (milestone 10), under the level name.
+  const targets = document.createElement('div');
+  targets.className = 'hud-targets';
+  el.insertBefore(targets, hint);
   return {
+    setTargets(text) {
+      if (targets.textContent !== text) targets.textContent = text;
+    },
     setPrompts(set) {
       prompts = set;
       hint.textContent = HINTS[prompts][phase];

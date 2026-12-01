@@ -58,7 +58,7 @@ export function touching(built: BuiltWorld, a: Collider, b: Collider): boolean {
 }
 
 /** Dynamic parts touching any collider of `part`, sorted by ID. */
-function touchingDynamics(built: BuiltWorld, part: BuiltBody): BuiltBody[] {
+export function touchingDynamics(built: BuiltWorld, part: BuiltBody): BuiltBody[] {
   const found = new Map<number, BuiltBody>();
   for (const c of part.colliders) {
     built.world.contactPairsWith(c, (other) => {

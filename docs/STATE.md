@@ -10,7 +10,8 @@
 
 ## Current milestone
 
-- [10 — Medals](milestones/10-medals.md): **in-progress** (branch `m10-medals`).
+- [11 — Run timeline](milestones/11-run-timeline.md): **in-progress** (branch `m11-timeline`).
+- [10 — Medals](milestones/10-medals.md): **done** (playtest passed 2026-12-01). Merged (PR 10).
 - [09 — Garage levels and progress](milestones/09-garage-levels-and-progress.md): **done** (playtest passed 2026-12-01). Merged (PR 9).
 - [08 — Sticky placement and director camera](milestones/08-sticky-placement-and-director-camera.md): **done** (playtest passed 2026-12-01, with sanded wood, fast chute and bell-on-every-hit fixes). Merged (PR 8).
 - [03 — Gamepad](milestones/03-gamepad-first-class.md): **done** (2026-12-01). Merged (PR 7).
@@ -24,6 +25,13 @@
 
 ## Last action
 
+- **Milestone 10 medals:**
+  - part costs and per-level Elegance budgets
+  - Spectacle scored in the sim (chain links, transfer types, airtime)
+  - the Robustness seal (20 seeded nudged re-runs in a Web Worker)
+  - medals on the level-complete panel, the select cards and in saved progress
+  - targets measured from scripted searches
+- **Milestone 09 closed** (PR 9 merged).
 - **Milestone 09:** level-select front door, six Garage levels (bridge-the-gap, first-bell, domino-effect, into-the-cup, spring-board, chain-reaction; order in `src/levels/garage.ts`), each with a locked-in known solution; progress saved in the browser (`src/game/progress.ts`); level-complete panel; the tray hides during runs. Milestones 03 and 08 closed and merged (PRs 7, 8).
 - **Milestone 08 (user feedback 2026-12-01):** sticky placement (the picked part stays in hand until the slot runs out; Esc / B empties it), and the director camera (`src/render/director.ts`): establishing master shot, closer action coverage from several angles with instant cuts held at least 2.2 s, goal close-ups, back to master on settle, slow drift and gentler easing.
 - **Milestone 03 gamepad (red → green):** stick cursor with radial deadzone and soft snap, full button map (A place/grab, B delete, X material, Y free, LB/RB and LT/RT rotate, D-pad tray and zoom, Start/Back), trigger zoom modifier, disconnect-safe drags, and prompts that follow the device (Xbox / PlayStation glyphs).

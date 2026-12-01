@@ -2,12 +2,13 @@
 // unlocked / locked state, then Freestyle and the workshop benches. Locked levels have no
 // link. Level names come from level files, so they go through textContent.
 import type { LevelDef } from '../levels/types.ts';
-import type { LevelState } from '../game/progress.ts';
+import type { LevelState, SavedMedals } from '../game/progress.ts';
 import { routeHref, type Route } from './links.ts';
 
 export interface SelectEntry {
   level: LevelDef;
   state: LevelState;
+  medals: SavedMedals;
 }
 
 export function createLevelSelect(
@@ -26,7 +27,7 @@ export function createLevelSelect(
     <h2>More</h2>
     <div class="extras-grid"></div>`;
   const grid = screen.querySelector('.level-grid')!;
-  garage.forEach(({ level, state }, i) => {
+  garage.forEach(({ level, state, medals }, i) => {
     const li = document.createElement('li');
     const card = document.createElement(state === 'locked' ? 'div' : 'a');
     card.className = `level-card ${state}`;
@@ -42,7 +43,22 @@ export function createLevelSelect(
     const badge = document.createElement('span');
     badge.className = 'level-badge';
     badge.textContent = state === 'solved' ? '✓ Solved' : state === 'unlocked' ? 'Play' : 'Locked';
-    card.append(num, name, badge);
+    // Earned medals (milestone 10): Elegance ◆, Spectacle ★, Robustness seal ⬢.
+    const row = document.createElement('span');
+    row.className = 'level-medals';
+    for (const [key, glyph, label] of [
+      ['elegance', '◆', 'Elegance'],
+      ['spectacle', '★', 'Spectacle'],
+      ['robust', '⬢', 'Robustness seal'],
+    ] as const) {
+      const m = document.createElement('span');
+      m.dataset.medal = key;
+      m.dataset.earned = String(medals[key]);
+      m.title = `${label}${medals[key] ? ' earned' : ''}`;
+      m.textContent = glyph;
+      row.appendChild(m);
+    }
+    card.append(num, name, badge, row);
     li.appendChild(card);
     grid.appendChild(li);
   });

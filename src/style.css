@@ -450,7 +450,7 @@ a.level-card:hover {
   cursor: not-allowed;
 }
 .level-num {
-  grid-row: span 2;
+  grid-row: span 3;
   width: 44px;
   height: 44px;
   display: grid;
@@ -544,4 +544,65 @@ a.level-card:hover {
 .lc-actions .lc-primary {
   background: #e8b04a;
   color: #2a1f17;
+}
+
+/* Medals (milestone 10). */
+.lc-medals {
+  display: grid;
+  grid-template-columns: auto auto auto;
+  gap: 4px 10px;
+  margin: 0 0 12px;
+  padding: 0;
+  list-style: none;
+  text-align: left;
+}
+.lc-medals li {
+  display: contents;
+}
+.lc-glyph {
+  color: #6b5a48;
+  font-size: 16px;
+}
+.lc-label {
+  opacity: 0.6;
+}
+.lc-detail {
+  opacity: 0.75;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.lc-medals li[data-earned='true'] .lc-glyph {
+  color: #e8b04a;
+}
+.lc-medals li[data-earned='true'] .lc-label {
+  opacity: 1;
+  font-weight: 700;
+}
+.lc-medals li[data-pending='true'] .lc-detail {
+  animation: lc-pulse 1s ease-in-out infinite;
+}
+@keyframes lc-pulse {
+  50% {
+    opacity: 0.35;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lc-medals li[data-pending='true'] .lc-detail {
+    animation: none;
+  }
+}
+.level-medals {
+  display: flex;
+  gap: 8px;
+  grid-column: 2;
+  font-size: 14px;
+  color: #6b5a48;
+}
+.level-medals [data-earned='true'] {
+  color: #e8b04a;
+}
+.hud-targets {
+  margin-top: 2px;
+  font-size: 13px;
+  opacity: 0.9;
 }

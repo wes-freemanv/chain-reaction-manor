@@ -50,7 +50,12 @@ export function serializeLevel(level: LevelDef): string {
     `  "id": ${JSON.stringify(level.id)},`,
     `  "name": ${JSON.stringify(level.name)},`,
     `  "parts": [${parts ? `\n${parts}\n  ` : ''}],`,
-    `  "tray": [${tray ? `\n${tray}\n  ` : ''}]`,
+    `  "tray": [${tray ? `\n${tray}\n  ` : ''}]${level.medals ? ',' : ''}`,
+    ...(level.medals
+      ? [
+          `  "medals": ${JSON.stringify({ elegance: level.medals.elegance, spectacle: level.medals.spectacle })}`,
+        ]
+      : []),
     '}',
     '',
   ].join('\n');
@@ -129,6 +134,16 @@ export function parseLevel(input: string | unknown): ParseResult {
     tray.push(canonicalSlot(s as unknown as TraySlot));
   }
 
+  let medals: LevelDef['medals'];
+  if (obj.medals !== undefined) {
+    const m = (obj.medals ?? {}) as Record<string, unknown>;
+    if (!isInt(m.elegance) || m.elegance <= 0 || !isInt(m.spectacle) || m.spectacle <= 0)
+      errors.push('medals: "elegance" and "spectacle" must be positive integers');
+    else medals = { elegance: m.elegance, spectacle: m.spectacle };
+  }
+
   if (errors.length) return { ok: false, errors };
-  return { ok: true, level: { id: obj.id as string, name: obj.name as string, parts, tray } };
+  const level: LevelDef = { id: obj.id as string, name: obj.name as string, parts, tray };
+  if (medals) level.medals = medals;
+  return { ok: true, level };
 }
