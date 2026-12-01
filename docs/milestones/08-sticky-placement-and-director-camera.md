@@ -2,7 +2,7 @@
 
 ## Status
 
-in-progress
+done (2026-12-01)
 
 ## Objective
 
@@ -61,7 +61,7 @@ Both revise milestone 02 feel decisions: #1 "Empty hand after place" and #9 "Run
 - [x] (Playtest 2026-12-01) The chute keeps a ball's speed: released at its mouth, a wood ball leaves at ≥ 85% of the ideal rolling speed (≈2.8 m/s), within 20° of level — test: `tests/determinism/fun-parts.test.ts::chute keeps the ball fast`
 - [x] (Playtest 2026-12-01) The bell reacts to every strike: a second ball, a gentle 0.25 m/s roll, and a ball knocked into it by another all ring it. A ball resting against it never does, and the goal still counts once — test: `tests/determinism/goals.test.ts::the bell reacts to every strike`
 - [x] (Playtest 2026-12-01) Slow balls are never frozen: a wood ball at 0.1 m/s rolls its full free-roll distance, and runs still settle — test: `tests/determinism/materials.test.ts::slow balls keep rolling (no sleeping), and runs still settle`
-- [ ] Building is quicker and runs are nicer to watch: slower, further back, with readable cuts — verified by user playtest
+- [x] Building is quicker and runs are nicer to watch: slower, further back, with readable cuts — verified by user playtest 2026-12-01 ("feels good now")
 
 ## Exit condition
 
