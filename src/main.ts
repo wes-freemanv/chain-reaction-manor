@@ -204,6 +204,7 @@ async function boot() {
     view.camera.startFollow();
   });
   bus.on('modeChanged', ({ mode }) => {
+    tray.setAway(mode === 'run'); // out of the camera's way while the machine runs
     if (mode !== 'build') return;
     runGeneration += 1;
     hashes = {};
@@ -336,6 +337,7 @@ async function boot() {
         editor: editorPanel ? { active: true, ...editorPanel.meta() } : null,
         freestyle: freestyle ? { active: true } : null,
         activeDevice: devices.device,
+        trayHidden: tray.away,
         cursor: { x: Math.round(game.build.cursor.x), y: Math.round(game.build.cursor.y) },
         holding: b.holding
           ? {

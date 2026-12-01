@@ -1,0 +1,17 @@
+{
+  "id": "domino-effect",
+  "name": "Domino effect",
+  "parts": [
+    {"id":1,"type":"static-box","x":0,"y":-50,"rot":0,"hw":3000,"hh":50,"mat":"wood"},
+    {"id":2,"type":"static-box","x":-2980,"y":1000,"rot":0,"hw":20,"hh":1000,"mat":"wood"},
+    {"id":3,"type":"static-box","x":2980,"y":1000,"rot":0,"hw":20,"hh":1000,"mat":"wood"},
+    {"id":4,"type":"static-box","x":-2350,"y":700,"rot":340,"hw":650,"hh":15,"mat":"wood"},
+    {"id":5,"type":"ball","x":-2850,"y":1000,"rot":0,"r":40,"mat":"wood"},
+    {"id":6,"type":"static-box","x":-1050,"y":185,"rot":0,"hw":750,"hh":15,"mat":"wood"},
+    {"id":7,"type":"static-box","x":850,"y":30,"rot":0,"hw":600,"hh":30,"mat":"wood"},
+    {"id":8,"type":"bell","x":1100,"y":150,"rot":0,"mat":"steel"}
+  ],
+  "tray": [
+    {"kind":"domino","count":10}
+  ]
+}

@@ -10,6 +10,7 @@
 
 ## Current milestone
 
+- [09 — Garage levels and progress](milestones/09-garage-levels-and-progress.md): **in-progress** (branch `m09-garage-levels`).
 - [08 — Sticky placement and director camera](milestones/08-sticky-placement-and-director-camera.md): **done** (playtest passed 2026-12-01, with sanded wood, fast chute and bell-on-every-hit fixes). Merged (PR 8).
 - [03 — Gamepad](milestones/03-gamepad-first-class.md): **done** (2026-12-01). Merged (PR 7).
 - [07 — Freestyle](milestones/07-freestyle.md): **done** (playtest passed 2026-11-30). Merged to `main` (PR 6).
