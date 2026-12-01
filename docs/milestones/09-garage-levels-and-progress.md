@@ -2,7 +2,7 @@
 
 ## Status
 
-in-progress
+done (2026-12-01)
 
 ## Objective
 
@@ -55,7 +55,7 @@ Also from the same message: *"once the machine is set in motion, take away the i
   - a reload keeps that progress
 
   — test: `tests/browser/levels.mjs`
-- [ ] The levels teach their parts and are fun to solve — verified by user playtest
+- [x] The levels teach their parts and are fun to solve — verified by user playtest 2026-12-01 ("feels good now")
 
 ## Exit condition
 
