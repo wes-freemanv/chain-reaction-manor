@@ -84,6 +84,9 @@ All entries below come from the original design brief (2026-11-29) and were defe
 - [x] Spring/bumper, funnel, curved chute, bell/cup goals → milestone 05-fun-parts-and-goals.md
   - Source: gameplan v1 parts list; ordering confirmed by user 2026-11-30 · Size: M · Value: L
 
+- [ ] Near-misses: the 4th Spectacle term and the near-miss replay (a moving body passing close to a goal or part edge without touching).
+  - Source: gameplan scoring rules; deferred from milestone 10 (2026-12-01) · Size: M · Value: M
+
 ## Online (post-v1)
 
 - [ ] Weekly community challenges with separate Elegance / Spectacle leaderboards.
