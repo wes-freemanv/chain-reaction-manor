@@ -2,7 +2,7 @@
 
 ## Last updated
 
-2026-11-30 by Claude (milestones 04–07 session, cloud container)
+2026-12-01 by Claude (milestone 11 session, cloud container)
 
 ## Current phase
 
@@ -10,7 +10,7 @@
 
 ## Current milestone
 
-- [11 — Run timeline](milestones/11-run-timeline.md): **in-progress** (branch `m11-timeline`).
+- [11 — Run timeline](milestones/11-run-timeline.md): **done** (playtest passed 2026-12-01). Merged (PR 11).
 - [10 — Medals](milestones/10-medals.md): **done** (playtest passed 2026-12-01). Merged (PR 10).
 - [09 — Garage levels and progress](milestones/09-garage-levels-and-progress.md): **done** (playtest passed 2026-12-01). Merged (PR 9).
 - [08 — Sticky placement and director camera](milestones/08-sticky-placement-and-director-camera.md): **done** (playtest passed 2026-12-01, with sanded wood, fast chute and bell-on-every-hit fixes). Merged (PR 8).
@@ -25,6 +25,8 @@
 
 ## Last action
 
+- **Milestone 11 run timeline:** every run is recorded step by step (`src/game/timeline.ts`). Space pauses, the scrubber bar drags to any recorded moment, `,` / `.` step (Shift ½ s), `T` slow motion ¼×, and gamepad LT/RT scrub with Y for slow-mo. Resuming replays to the frontier, then continues live. Events fire once. The sim is unchanged and the golden hash is unchanged.
+- **Milestone 10 closed** (PR 10 merged).
 - **Milestone 10 medals:**
   - part costs and per-level Elegance budgets
   - Spectacle scored in the sim (chain links, transfer types, airtime)
@@ -80,6 +82,8 @@ Earlier this session:
   - The `material-lab` level.
 
 ## Next step
+
+0. **User playtest** of milestone 11: run a machine, pause mid-chain, drag back to watch a domino fall again, step with `,` / `.`, toggle `T`, and resume to the end.
 
 0. **User playtest** of milestone 03 with a real controller: build the ball-and-ramp machine with the pad only, Start to run, Back to reset, then move the mouse and see the prompts switch.
 

@@ -125,3 +125,18 @@ test('pad family from the id string', () => {
   assert.equal(padFamily('054c-09cc-Wireless Controller'), 'playstation');
   assert.equal(padFamily('Generic USB Joystick'), 'xbox');
 });
+
+test('run timeline: triggers scrub while paused, Y toggles slow motion while running', () => {
+  const paused = { ...ctx(), run: 'paused' as const };
+  assert.deepEqual(mapPad(pad(), pad([B.RT]), paused, 1 / 60).actions, [
+    { type: 'scrub', steps: 1 },
+  ]);
+  assert.deepEqual(mapPad(pad(), pad([B.LT]), paused, 1 / 60).actions, [
+    { type: 'scrub', steps: -1 },
+  ]);
+  const playing = { ...ctx(), run: 'playing' as const };
+  assert.deepEqual(mapPad(pad(), pad([B.Y]), playing, 1 / 60).actions, [{ type: 'slowmo' }]);
+  assert.deepEqual(mapPad(pad(), pad([B.Y]), ctx(), 1 / 60).actions, [
+    { type: 'toggleSnap', held: true },
+  ]);
+});

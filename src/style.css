@@ -606,3 +606,87 @@ a.level-card:hover {
   font-size: 13px;
   opacity: 0.9;
 }
+
+/* Run timeline (milestone 11): where the tray was, shown only during runs. */
+.scrubber {
+  position: absolute;
+  left: 50%;
+  bottom: 14px;
+  transform: translateX(-50%);
+  width: min(620px, calc(100% - 32px));
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 10px;
+  border-radius: 12px;
+  background: rgba(30, 20, 14, 0.72);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.4);
+  pointer-events: auto;
+  user-select: none;
+  color: #f1e4c8;
+}
+.scrubber[hidden] {
+  display: none;
+}
+.scrubber button {
+  flex: none;
+  min-width: 34px;
+  height: 28px;
+  border: 0;
+  border-radius: 8px;
+  background: rgba(241, 228, 200, 0.12);
+  color: #f1e4c8;
+  font: inherit;
+  cursor: pointer;
+}
+.scrubber button:hover {
+  background: rgba(241, 228, 200, 0.22);
+}
+.scrubber-slow.on {
+  background: #d9a441;
+  color: #2a1f17;
+}
+.scrubber-track {
+  position: relative;
+  flex: 1;
+  height: 22px;
+  cursor: ew-resize;
+  touch-action: none;
+}
+.scrubber-track::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 9px;
+  height: 4px;
+  border-radius: 2px;
+  background: rgba(241, 228, 200, 0.2);
+}
+.scrubber-fill {
+  position: absolute;
+  left: 0;
+  top: 9px;
+  height: 4px;
+  border-radius: 2px;
+  background: #d9a441;
+}
+.scrubber-head {
+  position: absolute;
+  top: 4px;
+  width: 14px;
+  height: 14px;
+  margin-left: -7px;
+  border-radius: 50%;
+  background: #f1e4c8;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.5);
+}
+.scrubber-time {
+  flex: none;
+  min-width: 108px;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  opacity: 0.85;
+  text-align: right;
+}

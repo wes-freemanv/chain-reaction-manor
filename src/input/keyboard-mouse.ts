@@ -117,6 +117,14 @@ export function attachKeyboardMouse(deps: KeyboardMouseDeps): KeyboardMouse {
           dir: code === 'BracketRight' ? 1 : -1,
         });
         break;
+      case 'Comma':
+      case 'Period':
+        // Run timeline (milestone 11): one sim step (Shift: half a second), pausing.
+        emit({ type: 'scrub', steps: (code === 'Period' ? 1 : -1) * (e.shiftKey ? 60 : 1) });
+        break;
+      case 'KeyT':
+        if (!e.repeat) emit({ type: 'slowmo' });
+        break;
       case 'Escape':
         emit({ type: 'cancel' });
         break;
