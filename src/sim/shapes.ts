@@ -10,6 +10,7 @@ import {
   CHUTE_SEGMENT_DEG,
   CHUTE_SEGMENT_HALF_MM,
   CHUTE_LIP_HALF_MM,
+  CHUTE_SURFACE_STEP_DEG,
   CHUTE_WALL_HALF_MM,
   CUP,
   FUNNEL,
@@ -102,4 +103,23 @@ export function worldShapes(p: PartSpec): WorldShape[] {
       ? { kind: 'circle', x, y, r: s.r }
       : { kind: 'box', x, y, hw: s.hw, hh: s.hh, rot: wrapDeg(p.rot + s.rot) };
   });
+}
+
+/**
+ * The chute's running surface for physics (playtest 2026-12-01): points along the inner
+ * radius every CHUTE_SURFACE_STEP_DEG (local mm, from the angle table), then the flat exit lip,
+ * built into one smooth trimesh. The box segments above still serve placement and rendering; as separate colliders
+ * their joints ("internal edges") robbed a rolling ball of half its speed.
+ */
+export function chuteSurface(): { x: number; y: number }[] {
+  const R = CHUTE_RADIUS_MM;
+  const c = R / 2;
+  const out: { x: number; y: number }[] = [];
+  for (let a = 180; a <= 270; a += CHUTE_SURFACE_STEP_DEG) {
+    const { sin, cos } = angleEntry(a);
+    out.push({ x: c + R * cos, y: c + R * sin });
+  }
+  // The flat exit lip continues the same surface, so there is no joint for a ball to catch on.
+  out.push({ x: c + 2 * CHUTE_LIP_HALF_MM, y: c - R });
+  return out;
 }

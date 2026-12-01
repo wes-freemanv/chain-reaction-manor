@@ -78,7 +78,7 @@ try {
   for (let i = 0; i < 50 && !existsSync(FILE); i++) await sleep(100);
   t.ok(
     existsSync(FILE),
-    `Save wrote the level file into src/levels/ (status: ${await page.evaluate('document.querySelector("#editor-status").textContent')})`,
+    `Save wrote the level file into src/levels/ (status: ${await page.evaluate('document.querySelector("#editor-status")?.textContent ?? "page reloading"')})`,
   );
   const saved = existsSync(FILE) ? JSON.parse(readFileSync(FILE, 'utf8')) : null;
   t.eq(saved?.id, ID, 'saved id');

@@ -2,12 +2,40 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { makeGame, placeAt, SPOTS } from '../helpers/game.ts';
 
-test('hand is empty after a successful place (feel 1)', async () => {
+test('sticky placement', async () => {
+  // Milestone 08 (supersedes feel decision 1): the picked part stays in hand.
   const { game } = await makeGame();
-  assert.equal(placeAt(game, 0, SPOTS.clear.x, SPOTS.clear.y), true);
-  assert.equal(game.build.holding, null);
-  assert.equal(game.build.parts.length, 1);
-  assert.equal(game.build.selection, game.build.parts[0].spec.id, 'placed part is selected');
+  const b = game.build;
+  game.dispatch({ type: 'pick', slot: 0 }); // ball ×2
+  game.dispatch({ type: 'swapMaterial', dir: 1 }); // steel
+  game.dispatch({ type: 'rotateCoarse', dir: 1 }); // 15°
+  game.dispatch({ type: 'cursorMove', x: 1000, y: 800 });
+  assert.equal(game.dispatch({ type: 'place' }), true);
+  assert.equal(b.holding?.mode, 'new', 'still holding after a place');
+  assert.deepEqual(
+    b.holding?.mode === 'new' && [b.holding.kind, b.holding.mat, b.holding.rot],
+    ['ball', 'steel', 15],
+    'same kind, material and rotation',
+  );
+  game.dispatch({ type: 'cursorMove', x: 1500, y: 800 });
+  assert.equal(game.dispatch({ type: 'place' }), true);
+  assert.equal(b.trayCount('ball'), 0);
+  assert.equal(b.holding, null, 'hand empties when the slot runs out');
+  assert.equal(b.selection, b.parts[1].spec.id, 'the last placed part is selected');
+
+  // Picking another slot switches; Esc empties the hand but keeps the selection.
+  game.dispatch({ type: 'pick', slot: 3 }); // domino
+  game.dispatch({ type: 'cursorMove', x: -500, y: 140 });
+  game.dispatch({ type: 'place' });
+  const last = b.parts.at(-1)!.spec.id;
+  game.dispatch({ type: 'pick', slot: 2 }); // block
+  const held = b.holding as { mode: string; kind: string } | null; // TS narrowed it to null above
+  assert.equal(held?.kind, 'box', 'switched to blocks');
+  game.dispatch({ type: 'cancel' });
+  assert.equal(b.holding, null, 'Esc empties the hand');
+  assert.equal(b.selection, last, 'and keeps the last placed part selected');
+  game.dispatch({ type: 'cancel' });
+  assert.equal(b.selection, null, 'a second Esc clears the selection');
 });
 
 test('invalid place is refused, keeps the part in hand, emits placementRefused (feel 4)', async () => {
@@ -79,6 +107,7 @@ test('material swap', async () => {
   game.dispatch({ type: 'cursorMove', x: SPOTS.clear.x, y: SPOTS.clear.y });
   game.dispatch({ type: 'place' });
   assert.equal(b.parts[0].spec.mat, 'rubber');
+  game.dispatch({ type: 'cancel' }); // sticky placement (milestone 08): Esc empties the hand
   game.dispatch({ type: 'swapMaterial', dir: 1 });
   assert.equal(b.parts[0].spec.mat, 'wood');
 

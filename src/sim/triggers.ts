@@ -4,7 +4,9 @@
 import type { BuiltBody, BuiltWorld, Collider } from './build-world.ts';
 import { isGoalType, type GoalType } from './parts.ts';
 import { angleEntry } from './angles.ts';
+import { pairRestitution } from './materials.ts';
 import {
+  BELL_RESTRIKE_STEPS,
   BELL_STRIKE_SPEED_MPS,
   BUMPER_KICK_MPS,
   CUP,
@@ -22,13 +24,22 @@ export interface GoalHit {
   speed: number;
 }
 
+/** A bell strike (every one rings; the first also fires the goal). */
+export interface BellStrike {
+  id: number;
+  step: number;
+  /** Strike speed, m/s: the striking body's arrival speed for a direct hit. */
+  speed: number;
+}
+
 export interface Triggers {
   /** Goal part IDs in ascending order. */
   readonly goalIds: readonly number[];
-  beforeStep(): void;
   afterStep(step: number): void;
   /** Goal hits since the last call, in firing order. */
   take(): GoalHit[];
+  /** Bell strikes since the last call, in order. */
+  takeStrikes(): BellStrike[];
 }
 
 /**
@@ -68,10 +79,12 @@ export function createTriggers(built: BuiltWorld): Triggers {
 
   /** Contacts that existed after the previous step: key = fixedId * 1e6 + dynamicId. */
   let wasTouching = new Set<number>();
-  const preSpeed = new Map<number, number>();
   const fired = new Set<number>();
   const cupRest = new Map<number, number>();
   let pending: GoalHit[] = [];
+  let strikes: BellStrike[] = [];
+  const lastStrike = new Map<number, number>();
+  const bellMat = (b: BuiltBody) => b.spec.mat ?? 'steel'; // bells default to brass ≈ steel
 
   const fire = (part: BuiltBody, step: number, speed: number) => {
     if (fired.has(part.spec.id)) return;
@@ -81,16 +94,31 @@ export function createTriggers(built: BuiltWorld): Triggers {
 
   return {
     goalIds,
-    beforeStep() {
-      // Arrival speed for the bell: each dynamic body's speed before this step's contacts.
-      for (const d of dynamics) {
-        const v = d.body.linvel();
-        preSpeed.set(d.spec.id, Math.sqrt(v.x * v.x + v.y * v.y));
-      }
-    },
     afterStep(step) {
       const nowTouching = new Set<number>();
-      for (const part of [...bumpers, ...bells].sort((a, b) => a.spec.id - b.spec.id)) {
+      // Bells: every strike rings (playtest 2026-12-01), measured from the jolt the bell
+      // receives this step, so a ball knocked into it by another counts and resting contact
+      // never does. The first strike also fires the goal.
+      for (const bell of bells) {
+        let strongest = 0;
+        for (const d of touchingDynamics(built, bell)) {
+          let impulse = 0;
+          for (const c of bell.colliders)
+            built.world.contactPair(c, d.collider, (manifold) => {
+              for (let i = 0; i < manifold.numContacts(); i++)
+                impulse += manifold.contactImpulse(i);
+            });
+          const e = d.spec.mat && bellMat(bell) ? pairRestitution(d.spec.mat, bellMat(bell)!) : 0;
+          strongest = Math.max(strongest, impulse / (d.body.mass() * (1 + e)));
+        }
+        const last = lastStrike.get(bell.spec.id) ?? -Infinity;
+        if (strongest >= BELL_STRIKE_SPEED_MPS && step - last >= BELL_RESTRIKE_STEPS) {
+          lastStrike.set(bell.spec.id, step);
+          strikes.push({ id: bell.spec.id, step, speed: strongest });
+          fire(bell, step, strongest);
+        }
+      }
+      for (const part of bumpers) {
         for (const d of touchingDynamics(built, part)) {
           const key = part.spec.id * 1e6 + d.spec.id;
           nowTouching.add(key);
@@ -108,8 +136,6 @@ export function createTriggers(built: BuiltWorld): Triggers {
               { x: v.x + nx * BUMPER_KICK_MPS, y: v.y + ny * BUMPER_KICK_MPS, z: 0 },
               true,
             );
-          } else if ((preSpeed.get(d.spec.id) ?? 0) >= BELL_STRIKE_SPEED_MPS) {
-            fire(part, step, preSpeed.get(d.spec.id) ?? 0);
           }
         }
       }
@@ -137,6 +163,11 @@ export function createTriggers(built: BuiltWorld): Triggers {
         cupRest.set(cup.spec.id, n);
         if (n >= CUP_REST_STEPS) fire(cup, step, 0);
       }
+    },
+    takeStrikes() {
+      const out = strikes;
+      strikes = [];
+      return out;
     },
     take() {
       const out = pending;

@@ -5,7 +5,7 @@ import type { Rapier } from './physics.ts';
 import { angleEntry } from './angles.ts';
 import { isDynamicType, sortParts, type PartSpec } from './parts.ts';
 import { MATERIALS, type MaterialId } from './materials.ts';
-import { localShapes } from './shapes.ts';
+import { chuteSurface, localShapes } from './shapes.ts';
 import {
   BOX_HALF_DEPTH_MM,
   CHUTE_RESTITUTION,
@@ -75,21 +75,29 @@ export function buildWorld(R: Rapier, parts: readonly PartSpec[]): BuiltWorld {
       // all three axes makes Rapier drop sliding friction, so blocks glided like ice and
       // balls slid instead of rolling (playtest 2026-11-30).
       desc.enabledRotations(false, false, true);
+      // No sleeping: Rapier froze slowly rolling balls short of where they would roll
+      // (playtest 2026-12-01). sim.ts decides when the run has settled instead.
+      desc.setCanSleep(false);
     }
     const mat = matId ? MATERIALS[matId] : null;
     if (dynamic && mat) desc.setLinearDamping(mat.linearDamping);
     const body = world.createRigidBody(desc);
 
     const colliders: Collider[] = [];
-    for (const shape of localShapes(spec)) {
+    // Chutes collide through one smooth two-sided trimesh (curve and exit lip); their segment
+    // boxes are for placement and rendering only (playtest 2026-12-01).
+    const physical = spec.type === 'chute' ? [null] : localShapes(spec);
+    for (const shape of physical) {
       const cd =
-        shape.kind === 'circle'
-          ? R.ColliderDesc.ball(m(shape.r))
-          : R.ColliderDesc.cuboid(m(shape.hw), m(shape.hh), m(BOX_HALF_DEPTH_MM));
+        shape === null
+          ? chuteMesh(R)
+          : shape.kind === 'circle'
+            ? R.ColliderDesc.ball(m(shape.r))
+            : R.ColliderDesc.cuboid(m(shape.hw), m(shape.hh), m(BOX_HALF_DEPTH_MM));
       // Offsets only for compound parts; single shapes at the origin keep the milestone 01
       // collider setup exactly (golden hash).
-      if (shape.x !== 0 || shape.y !== 0) cd.setTranslation(m(shape.x), m(shape.y), 0);
-      if (shape.kind === 'box' && shape.rot !== 0) {
+      if (shape && (shape.x !== 0 || shape.y !== 0)) cd.setTranslation(m(shape.x), m(shape.y), 0);
+      if (shape?.kind === 'box' && shape.rot !== 0) {
         const r = angleEntry(shape.rot);
         cd.setRotation({ x: 0, y: 0, z: r.qz, w: r.qw });
       }
@@ -99,7 +107,7 @@ export function buildWorld(R: Rapier, parts: readonly PartSpec[]): BuiltWorld {
           .setRestitution(spec.type === 'chute' ? CHUTE_RESTITUTION : mat.restitution)
           .setFrictionCombineRule(R.CoefficientCombineRule.Multiply)
           .setRestitutionCombineRule(R.CoefficientCombineRule.Multiply);
-        if (dynamic && shape.kind === 'circle' && mat.shellArealDensity > 0) {
+        if (dynamic && shape?.kind === 'circle' && mat.shellArealDensity > 0) {
           // Hollow ball (ping-pong): mass from the shell, inertia 2/3 m r^2.
           const r = m(shape.r);
           const mass = mat.shellArealDensity * 4 * PI * r * r;
@@ -127,4 +135,22 @@ export function buildWorld(R: Rapier, parts: readonly PartSpec[]): BuiltWorld {
     bodies.push(built);
   }
   return { world, bodies, rollingByCollider, partByCollider };
+}
+
+/** The chute's running surface as a strip of triangles across the board depth, local metres. */
+function chuteMesh(R: Rapier) {
+  const pts = chuteSurface();
+  const z = m(BOX_HALF_DEPTH_MM);
+  const vertices: number[] = [];
+  for (const p of pts) vertices.push(m(p.x), m(p.y), -z, m(p.x), m(p.y), z);
+  const indices: number[] = [];
+  for (let i = 0; i < pts.length - 1; i++) {
+    const a = 2 * i;
+    indices.push(a, a + 1, a + 2, a + 1, a + 3, a + 2);
+  }
+  return R.ColliderDesc.trimesh(
+    new Float32Array(vertices),
+    new Uint32Array(indices),
+    R.TriMeshFlags.FIX_INTERNAL_EDGES_TWO_SIDED,
+  );
 }

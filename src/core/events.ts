@@ -19,6 +19,9 @@ export type GameEvents = {
   /** A goal fired (once per run). all: this hit completes every goal (Works). speed: the
    * bell's strike speed, m/s (0 for a cup). */
   goalHit: { id: number; kind: 'bell' | 'cup'; step: number; speed: number; all: boolean };
+  /** Every bell strike (playtest 2026-12-01): the ding and swing, not only the goal-firing
+   * first one. speed: strike speed, m/s. */
+  bellStruck: { id: number; step: number; speed: number };
   buildChanged: Record<string, never>;
   placementRefused: { reason: RefusalReason };
 };

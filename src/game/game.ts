@@ -124,6 +124,7 @@ export class Game {
     }
     if (this.mode.sub !== 'playing' || this.ended || !this.sim) return;
     this.sim.step();
+    for (const strike of this.sim.takeBellStrikes()) this.bus.emit('bellStruck', strike);
     for (const hit of this.sim.takeGoalHits()) {
       this.firedGoals.add(hit.id);
       this.bus.emit('goalHit', { ...hit, all: this.allGoalsFired() });

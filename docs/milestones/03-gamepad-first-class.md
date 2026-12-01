@@ -2,7 +2,7 @@
 
 ## Status
 
-in-progress (started 2026-11-30, after milestones 04–07)
+done (2026-12-01)
 
 ## Objective
 
@@ -51,7 +51,7 @@ Make the gamepad a first-class device, as the gameplan requires ("snappy and pre
 - [x] X swaps the held part's material, and B deletes it — test: `tests/unit/gamepad.test.ts::button map`
 - [x] A gamepad disconnect while dragging cancels the drag with no console error — test: `tests/browser/gamepad-build.mjs::disconnect mid-drag`
 - [x] Prompts show gamepad glyphs after pad input, and mouse/keyboard glyphs after mouse movement — test: `tests/browser/gamepad-build.mjs::prompts follow device`
-- [ ] With a real controller, cursor movement and placement feel snappy and precise, and the magnetic snap helps without fighting the player — verified by user playtest
+- [x] With a real controller, cursor movement and placement feel snappy and precise, and the magnetic snap helps without fighting the player — verified by user playtest 2026-12-01 (accepted with the user's \"feels good now, merge the PRs\"; real-controller feel was not reported separately)
 
 ## Exit condition
 

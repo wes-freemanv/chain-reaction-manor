@@ -194,7 +194,11 @@ async function boot() {
     ...game.build.parts.map((p) => ({ owner: 'player' as const, spec: p.spec })),
   ];
 
-  bus.on('runArming', () => view.camera.beginRun(machineBox(game.build.allParts())));
+  bus.on('runArming', () => {
+    const all = game.build.allParts();
+    const goals = all.filter((p) => p.type === 'bell' || p.type === 'cup');
+    view.camera.beginRun(machineBox(all), goals);
+  });
   bus.on('runStarted', () => {
     prev = curr = game.sim?.readBodies() ?? [];
     view.camera.startFollow();
@@ -209,9 +213,11 @@ async function boot() {
     view.camera.endRun();
   });
   const sfx = createSfx();
-  bus.on('goalHit', ({ id, kind, speed }) => {
-    view.lightGoal(id);
-    if (kind === 'bell') sfx.bell(speed);
+  bus.on('goalHit', ({ id }) => view.lightGoal(id));
+  // Every strike rings and swings the bell, not only the one that fires the goal.
+  bus.on('bellStruck', ({ id, speed }) => {
+    sfx.bell(speed);
+    view.swingBell(id, speed);
   });
   bus.on('placementRefused', ({ reason }) => {
     if (reason === 'trayEmpty') tray.shake();
@@ -355,6 +361,10 @@ async function boot() {
           x: round(view.camera.view.x),
           y: round(view.camera.view.y),
           halfHeight: round(view.camera.view.halfHeight),
+          shot: view.camera.director.shot.kind,
+          angle: view.camera.mode === 'director' ? view.camera.director.shot.angle : 0,
+          cuts: view.camera.director.cuts,
+          cutTimes: view.camera.director.cutTimes.map(round),
         },
         bodies: curr
           .filter((s) => s.dynamic)

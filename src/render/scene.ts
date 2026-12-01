@@ -36,6 +36,8 @@ export interface SceneView {
     alpha: number,
     dt: number,
   ): void;
+  /** A bell was struck: it swings, harder for a harder hit (playtest 2026-12-01). */
+  swingBell(id: number, speed: number): void;
   /** Light a goal that fired (stays lit until clearGoals). */
   lightGoal(id: number): void;
   clearGoals(): void;
@@ -182,6 +184,21 @@ export function createSceneView(container: HTMLElement): SceneView {
 
   const entries = new Map<number, Entry>();
   const litGoals = new Set<number>();
+  /** Bell swings: amplitude (radians) and time since the strike, s. */
+  const swings = new Map<number, { amp: number; t: number }>();
+  const SWING_MAX_RAD = 0.35;
+  const SWING_DECAY_S = 0.9;
+  const SWING_HZ = 3.2;
+  const swingAngle = (id: number, dt: number): number => {
+    const s = swings.get(id);
+    if (!s) return 0;
+    s.t += dt;
+    if (s.t > SWING_DECAY_S * 3) {
+      swings.delete(id);
+      return 0;
+    }
+    return s.amp * Math.exp(-s.t / SWING_DECAY_S) * Math.sin(s.t * SWING_HZ * 2 * Math.PI);
+  };
   const restingGlow = (id: number, e: Entry) =>
     litGoals.has(id) ? COLORS.goalLit : e.baseEmissive;
   let ghost: Entry | null = null;
@@ -333,16 +350,21 @@ export function createSceneView(container: HTMLElement): SceneView {
         qa.set(a.qx, a.qy, a.qz, a.qw);
         qb.set(b.qx, b.qy, b.qz, b.qw);
         e.obj.quaternion.slerpQuaternions(qa, qb, alpha);
+        if (swings.has(b.id)) e.obj.rotateZ(swingAngle(b.id, dt));
       }
       camera.update(dt, curr);
       renderer.render(scene, camera.camera);
     },
 
+    swingBell(id, speed) {
+      swings.set(id, { amp: SWING_MAX_RAD * Math.min(1, speed / 2.5), t: 0 });
+    },
     lightGoal(id) {
       litGoals.add(id);
     },
     clearGoals() {
       litGoals.clear();
+      swings.clear();
     },
 
     shake() {

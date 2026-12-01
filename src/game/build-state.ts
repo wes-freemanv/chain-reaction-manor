@@ -182,7 +182,9 @@ export class BuildState {
       const spec = { ...ghost, id: this.nextId++ };
       this.parts.push({ kind: h.kind, spec });
       this.tray.set(h.kind, this.trayCount(h.kind) - 1);
-      this.holding = null; // empty hand after placing (feel decision 1)
+      // Sticky placement (milestone 08, supersedes feel decision 1): the same kind, rotation
+      // and material stay in hand until the slot runs out; the placed part is selected.
+      if (this.trayCount(h.kind) <= 0) this.holding = null;
       this.selection = spec.id;
       return OK;
     }
@@ -217,9 +219,13 @@ export class BuildState {
     return OK;
   }
 
+  /**
+   * Esc: empty the hand first (keeping the last placed part selected); with an empty hand,
+   * clear the selection. A moving part springs back: its spec was never changed.
+   */
   cancel(): EditResult {
-    this.holding = null; // a moving part springs back: its spec was never changed
-    this.selection = null;
+    if (this.holding) this.holding = null;
+    else this.selection = null;
     return OK;
   }
 

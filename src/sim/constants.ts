@@ -25,8 +25,9 @@ export const PRIMITIVE_MATERIALS = {
  * Material tuning (milestone 04). friction/restitution are per-material coefficients that
  * Rapier multiplies together (CoefficientCombineRule.Multiply), so each is the square root of
  * the like-on-like target (selfFriction/selfRestitution). Written as literals: `**` is banned
- * in sim/. density is effective kg/m^3. rolling is the velocity decay rate (1/s) applied to a
- * ball while it touches a surface of this material (Rapier has no rolling resistance).
+ * in sim/. density is effective kg/m^3. rolling is the dimensionless rolling-resistance
+ * coefficient c_rr (Rapier has none): a ball touching a surface decelerates by c_rr * g, a
+ * small constant set by gravity, not by speed (playtest 2026-12-01: sanded wood rolls freely).
  * linearDamping is linear air drag (1/s). airDrag is quadratic air drag, c in a = -c |v| v
  * (1/m, = rho Cd A / 2m): gentle at low speed, realistic at high speed. shellArealDensity > 0
  * marks a hollow ball (kg/m^2).
@@ -39,7 +40,7 @@ export const MATERIAL_TABLE = {
     restitution: 0.67082,
     selfFriction: 0.45,
     selfRestitution: 0.45,
-    rolling: 0.3,
+    rolling: 0.002,
     linearDamping: 0,
     shellArealDensity: 0,
     airDrag: 0,
@@ -51,7 +52,7 @@ export const MATERIAL_TABLE = {
     restitution: 0.74162,
     selfFriction: 0.35,
     selfRestitution: 0.55,
-    rolling: 0.08,
+    rolling: 0.001,
     linearDamping: 0,
     shellArealDensity: 0,
     airDrag: 0,
@@ -63,7 +64,7 @@ export const MATERIAL_TABLE = {
     restitution: 0.89443,
     selfFriction: 1.0,
     selfRestitution: 0.8,
-    rolling: 0.6,
+    rolling: 0.01,
     linearDamping: 0,
     shellArealDensity: 0,
     airDrag: 0,
@@ -75,7 +76,7 @@ export const MATERIAL_TABLE = {
     restitution: 0.44721,
     selfFriction: 0.02,
     selfRestitution: 0.2,
-    rolling: 0.02,
+    rolling: 0.0005,
     linearDamping: 0,
     shellArealDensity: 0,
     airDrag: 0,
@@ -87,7 +88,7 @@ export const MATERIAL_TABLE = {
     restitution: 0.22361,
     selfFriction: 0.8,
     selfRestitution: 0.05,
-    rolling: 3.0,
+    rolling: 0.3,
     linearDamping: 0,
     shellArealDensity: 0,
     airDrag: 0,
@@ -99,7 +100,7 @@ export const MATERIAL_TABLE = {
     restitution: 0.88318,
     selfFriction: 0.45,
     selfRestitution: 0.78,
-    rolling: 0.15,
+    rolling: 0.002,
     linearDamping: 0.02,
     shellArealDensity: 0,
     airDrag: 0,
@@ -113,7 +114,7 @@ export const MATERIAL_TABLE = {
     restitution: 0.92195,
     selfFriction: 0.01,
     selfRestitution: 0.85,
-    rolling: 0.03,
+    rolling: 0.003,
     linearDamping: 0,
     shellArealDensity: 0.53715, // 2.7 g at r = 20 mm
     // rho 1.2 kg/m^3, Cd 0.5, A = pi (0.02 m)^2, m = 2.7 g -> 0.1396 1/m (terminal ~8.4 m/s).
@@ -178,11 +179,17 @@ export const CHUTE_SEGMENT_HALF_MM = 13;
 /** Chutes guide rather than bounce: their surfaces absorb bounce (restitution 0). With wood's
  * bounce, balls hopped down the curve and left it at odd angles (playtest 2026-11-30). */
 export const CHUTE_RESTITUTION = 0;
+/** Chute physics surface: one smooth trimesh with a vertex every this many degrees. */
+export const CHUTE_SURFACE_STEP_DEG = 1;
 /** Flat exit lip at the bottom end so a spinning ball rolls off cleanly, mm. */
 export const CHUTE_LIP_HALF_MM = 40;
-/** Bell goal half-size (physics box), mm, and the arrival speed that rings it. */
+/** Bell goal half-size (physics box), mm, and the strike speed that rings it. A strike is
+ * measured from the jolt the bell receives (contact impulse / (mass × (1 + bounce))), so a
+ * ball knocked into it by another counts, and resting contact (≈ g·dt) never does. */
 export const BELL_HALF_MM = { hw: 60, hh: 90 } as const;
-export const BELL_STRIKE_SPEED_MPS = 0.35;
+export const BELL_STRIKE_SPEED_MPS = 0.12;
+/** After a strike the bell can ring again this many steps later (one hit spans a few steps). */
+export const BELL_RESTRIKE_STEPS = 24;
 /** Cup goal: 160 mm inside, 20 mm walls, 160 mm tall; fires after a ball rests inside. */
 export const CUP = { innerHalf: 80, wall: 20, halfHeight: 80 } as const;
 export const CUP_REST_SPEED_MPS = 0.05;
@@ -195,3 +202,9 @@ export const TOUCH_GAP_M = 0.002;
 /** Editor resize step and minimum, as half-sizes in mm (so the full size changes by 10 mm). */
 export const RESIZE_STEP_HALF_MM = 5;
 export const RESIZE_MIN_HALF_MM = 5;
+
+/** A run has settled when every material body moved slower than these for SETTLE_STEPS steps
+ * in a row (they never sleep; legacy bodies still use Rapier's sleeping). */
+export const SETTLE_SPEED_MPS = 0.005;
+export const SETTLE_SPIN_RADPS = 0.1;
+export const SETTLE_STEPS = 60;

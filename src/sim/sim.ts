@@ -3,11 +3,25 @@
 import type { Rapier } from './physics.ts';
 import type { PartSpec, PartType } from './parts.ts';
 import { buildWorld, type BuiltWorld } from './build-world.ts';
-import { createTriggers, touching, type GoalHit, type Triggers } from './triggers.ts';
+import {
+  createTriggers,
+  touching,
+  type BellStrike,
+  type GoalHit,
+  type Triggers,
+} from './triggers.ts';
 import { MATERIALS } from './materials.ts';
-import { SIM_DT } from './constants.ts';
+import {
+  GRAVITY_Y,
+  SETTLE_SPEED_MPS,
+  SETTLE_SPIN_RADPS,
+  SETTLE_STEPS,
+  SIM_DT,
+} from './constants.ts';
 
-export type { GoalHit } from './triggers.ts';
+const G = -GRAVITY_Y;
+
+export type { BellStrike, GoalHit } from './triggers.ts';
 
 export interface BodyState {
   id: number;
@@ -45,6 +59,8 @@ export interface Sim {
   readonly goalIds: readonly number[];
   /** Goal hits since the last call (each goal fires at most once per run). */
   takeGoalHits(): GoalHit[];
+  /** Bell strikes since the last call: every strike rings, not just the goal-firing one. */
+  takeBellStrikes(): BellStrike[];
   /** True when every dynamic body is asleep (vacuously true with none). */
   allDynamicSleeping(): boolean;
   dispose(): void;
@@ -56,6 +72,8 @@ export function createSim(R: Rapier, parts: readonly PartSpec[], opts: SimOption
   let built: BuiltWorld = buildWorld(R, parts);
   let triggers: Triggers = createTriggers(built);
   let stepCount = 0;
+  /** Consecutive steps every material body has been nearly still. */
+  let stillSteps = 0;
 
   return {
     get stepCount() {
@@ -65,10 +83,10 @@ export function createSim(R: Rapier, parts: readonly PartSpec[], opts: SimOption
     step() {
       applyRollingResistance(built);
       applyAirDrag(built);
-      triggers.beforeStep();
       built.world.step();
       pinToPlane(built);
       stepCount += 1;
+      stillSteps = materialBodiesStill(built) ? stillSteps + 1 : 0;
       triggers.afterStep(stepCount);
       if (checkpoints.has(stepCount)) snapshots.set(stepCount, built.world.takeSnapshot());
     },
@@ -88,6 +106,7 @@ export function createSim(R: Rapier, parts: readonly PartSpec[], opts: SimOption
       built = buildWorld(R, parts);
       triggers = createTriggers(built);
       stepCount = 0;
+      stillSteps = 0;
       snapshots.clear();
     },
     get goalIds() {
@@ -95,6 +114,9 @@ export function createSim(R: Rapier, parts: readonly PartSpec[], opts: SimOption
     },
     takeGoalHits() {
       return triggers.take();
+    },
+    takeBellStrikes() {
+      return triggers.takeStrikes();
     },
     readBodies() {
       return built.bodies.map(({ spec, body }) => {
@@ -118,7 +140,13 @@ export function createSim(R: Rapier, parts: readonly PartSpec[], opts: SimOption
       });
     },
     allDynamicSleeping() {
-      return built.bodies.every(({ body }) => !body.isDynamic() || body.isSleeping());
+      // Legacy bodies sleep in Rapier; material bodies never sleep, so they count as settled
+      // once they have all been nearly still for SETTLE_STEPS steps.
+      const legacyAsleep = built.bodies.every(
+        ({ spec, body }) => !body.isDynamic() || spec.mat !== undefined || body.isSleeping(),
+      );
+      const hasMaterial = built.bodies.some(({ spec, body }) => body.isDynamic() && spec.mat);
+      return legacyAsleep && (!hasMaterial || stillSteps >= SETTLE_STEPS);
     },
     dispose() {
       built.world.free();
@@ -127,11 +155,11 @@ export function createSim(R: Rapier, parts: readonly PartSpec[], opts: SimOption
 }
 
 /**
- * Rolling resistance (milestone 04). Rapier has none, so a ball would roll forever. Each
- * material ball that touches something decays its velocity by (1 - k dt). For each touching
- * surface the pair rate is the mean of the ball's and the surface's rolling rates, and k is
- * the max over surfaces, which is independent of contact iteration order. Only + - * / and
- * max, so it stays deterministic.
+ * Rolling resistance (milestone 04; gravity-based since playtest 2026-12-01). Rapier has none.
+ * A material ball touching something decelerates by c_rr * g along its motion, where c_rr is
+ * the mean of the ball's and the surface's coefficients, maxed over every touching surface
+ * (independent of contact order). Constant, not speed-proportional: sanded wood barely slows
+ * a ball, gravity does the driving, and felt still stops it. Only + - * / and sqrt.
  */
 function applyRollingResistance(built: BuiltWorld): void {
   const { world, rollingByCollider } = built;
@@ -145,8 +173,10 @@ function applyRollingResistance(built: BuiltWorld): void {
       if (rate > k && touching(built, b.collider, other)) k = rate;
     });
     if (k <= 0) continue;
-    const f = Math.max(0, 1 - k * SIM_DT);
     const v = b.body.linvel();
+    const speed = Math.sqrt(v.x * v.x + v.y * v.y);
+    if (speed === 0) continue;
+    const f = Math.max(0, 1 - (k * G * SIM_DT) / speed);
     const w = b.body.angvel();
     b.body.setLinvel({ x: v.x * f, y: v.y * f, z: v.z * f }, false);
     b.body.setAngvel({ x: w.x * f, y: w.y * f, z: w.z * f }, false);
@@ -183,4 +213,16 @@ function pinToPlane(built: BuiltWorld): void {
     const v = b.body.linvel();
     if (v.z !== 0) b.body.setLinvel({ x: v.x, y: v.y, z: 0 }, false);
   }
+}
+
+/** Every dynamic material body is nearly still (speed and spin under the settle limits). */
+function materialBodiesStill(built: BuiltWorld): boolean {
+  for (const b of built.bodies) {
+    if (!b.spec.mat || !b.body.isDynamic()) continue;
+    const v = b.body.linvel();
+    const w = b.body.angvel();
+    if (Math.sqrt(v.x * v.x + v.y * v.y) >= SETTLE_SPEED_MPS || Math.abs(w.z) >= SETTLE_SPIN_RADPS)
+      return false;
+  }
+  return true;
 }

@@ -23,11 +23,11 @@ Everything else in the full design (worlds 2–9, blueprints, discovery unlocks,
 
 ## Materials
 
-Like-on-like targets below. Mixed pairs combine multiplicatively from per-material square-root coefficients, so they land between the two.
+Like-on-like targets below. Mixed pairs combine multiplicatively from per-material square-root coefficients, so they land between the two. Rolling resistance is a constant deceleration c_rr·g (gravity-based), so on smooth surfaces gravity does the driving.
 
 | Material | Feel | Friction | Bounce | Rolling resistance | Notes |
 |---|---|---|---|---|---|
-| Wood | honest, middling | medium | medium-low | low | default for most parts |
+| Wood (sanded smooth) | honest, middling | medium | medium-low | very low (balls roll freely; playtest 2026-12-01) | default for most parts |
 | Steel | heavy, clinks | medium-low | medium | very low | dense: plows through light parts |
 | Rubber | grippy, bouncy | high | high | medium | |
 | Ice | slippery | very low | low | almost none | anything slides on it |

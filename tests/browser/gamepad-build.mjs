@@ -67,15 +67,18 @@ try {
   s = await page.state();
   t.eq(s.parts.length, 1, 'ball placed with A');
 
-  // Plank: D-pad right twice reaches slot 1, LB twice rotates +30°, A places.
-  await tap(B.RIGHT);
+  // Plank: the ball stays in hand (sticky placement, milestone 08), so one D-pad right
+  // reaches slot 1. LB twice rotates +30°, A places, B empties the hand.
+  t.eq((await page.state()).holding?.kind, 'ball', 'the ball stays in hand after placing');
   await tap(B.RIGHT);
   t.eq((await page.state()).holding?.kind, 'plank', 'D-pad cycles to the plank');
   await steer(-900, 500);
   await tap(B.LB);
   await tap(B.LB);
   await tap(B.A);
+  await tap(B.B);
   s = await page.state();
+  t.eq(s.holding, null, 'B empties the hand');
   const plank = s.parts.find((p) => p.kind === 'plank');
   t.ok(plank, 'plank placed');
   t.eq(plank?.rot, 30, 'LB twice rotates the plank to 30°');
