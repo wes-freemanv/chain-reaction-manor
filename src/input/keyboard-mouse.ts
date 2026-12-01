@@ -7,6 +7,8 @@ export interface KeyboardMouseDeps {
   /** Client px -> board mm, or null if the ray misses the board plane. */
   screenToBoard(clientX: number, clientY: number): { x: number; y: number } | null;
   emit(action: Action): void;
+  /** Any real mouse or keyboard input (device-following prompts, milestone 03). */
+  onActivity?(): void;
 }
 
 export interface KeyboardMouse {
@@ -19,7 +21,11 @@ export interface KeyboardMouse {
 const PAN_SPEED_MM_S = 2500;
 
 export function attachKeyboardMouse(deps: KeyboardMouseDeps): KeyboardMouse {
-  const { target, screenToBoard, emit } = deps;
+  const { target, screenToBoard } = deps;
+  const emit = (a: Action) => {
+    deps.onActivity?.();
+    deps.emit(a);
+  };
   const held = new Set<string>();
   let middleDrag: { x: number; y: number } | null = null;
 
@@ -124,7 +130,7 @@ export function attachKeyboardMouse(deps: KeyboardMouseDeps): KeyboardMouse {
   const onBlur = () => {
     held.clear();
     middleDrag = null;
-    emit({ type: 'toggleSnap', held: false });
+    deps.emit({ type: 'toggleSnap', held: false }); // focus loss is not player activity
   };
 
   target.addEventListener('mousemove', onMouseMove);

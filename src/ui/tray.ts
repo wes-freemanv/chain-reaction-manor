@@ -17,6 +17,8 @@ export interface TraySlotView {
 export interface Tray {
   update(slots: readonly TraySlotView[], holdingKind: PartKind | null): void;
   shake(): void;
+  /** Gamepad prompts hide the 1–9 key glyphs (the D-pad cycles the tray instead). */
+  setPad(on: boolean): void;
 }
 
 export function createTray(
@@ -60,6 +62,9 @@ export function createTray(
         mat.textContent = s.swappable ? `${MATERIALS[s.mat].label} ⇥` : MATERIALS[s.mat].label;
         mat.title = s.swappable ? 'Tab / right-click: swap material' : 'Fixed material';
       });
+    },
+    setPad(on) {
+      bar.classList.toggle('pad', on);
     },
     shake() {
       bar.classList.remove('shake');

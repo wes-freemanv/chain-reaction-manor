@@ -2,7 +2,7 @@
 
 ## Status
 
-in-progress
+done (2026-11-30)
 
 ## Objective
 
@@ -58,7 +58,7 @@ Players can save devices in their browser, load them back, and share them as a *
   - Run → Reset works, and the bell gives WORKS!
 
   — test: `tests/browser/freestyle.mjs`
-- [ ] Building and sharing devices in Freestyle is fun and easy — verified by user playtest
+- [x] Building and sharing devices in Freestyle is fun and easy — verified by user playtest 2026-11-30 ("feels good now")
 
 ## Exit condition
 

@@ -10,16 +10,19 @@
 
 ## Current milestone
 
-- [07 — Freestyle](milestones/07-freestyle.md): **in-progress**, 4/5 AC (branch `m07-freestyle`, PR open). Open: the user playtest (building and sharing devices is fun and easy).
+- [03 — Gamepad](milestones/03-gamepad-first-class.md): **in-progress**, 8/9 AC (branch `m03-gamepad`, PR open). Open: the real-controller playtest.
+- [07 — Freestyle](milestones/07-freestyle.md): **done** (playtest passed 2026-11-30). Merged to `main` (PR 6).
 - [06 — Dev level builder](milestones/06-dev-level-builder.md): **done** (playtest passed 2026-11-30). Merged to `main` (PR 5).
 - [05 — Fun parts and goals](milestones/05-fun-parts-and-goals.md): **done** (playtest passed 2026-11-30, friction and positioning confirmed). Merged to `main` (PR 4).
 - [04](milestones/04-materials-and-ball-family.md): **done** (playtest passed 2026-11-30; ping-pong hit tuned to quadratic drag).
 - [01](milestones/01-deterministic-sim-core.md): still **in-progress**, 9/10. Open: the manual Firefox check (`tests/browser/determinism.html` self-reports ✓/✗).
 - [02](milestones/02-build-run-reset-mouse-keyboard.md): **done**.
-- Planned next: [03 gamepad](milestones/03-gamepad-first-class.md), then milestone planning for scoring, Garage levels and the 3D room (ADR-0002).
+- Planned next: milestone planning for scoring, Garage levels and the 3D room (ADR-0002).
 
 ## Last action
 
+- **Milestone 03 gamepad (red → green):** stick cursor with radial deadzone and soft snap, full button map (A place/grab, B delete, X material, Y free, LB/RB and LT/RT rotate, D-pad tray and zoom, Start/Back), trigger zoom modifier, disconnect-safe drags, and prompts that follow the device (Xbox / PlayStation glyphs).
+- **Milestone 07 closed** (PR 6 merged).
 - **Milestone 07 (red → green):**
   - Freestyle mode (`?freestyle` / `#freestyle`, HUD button): every part unlimited, goals included, plank resize
   - My devices panel saving to the browser (`src/game/device-store.ts`)
@@ -65,7 +68,7 @@ Earlier this session:
 
 ## Next step
 
-0. **User playtest** of milestone 07: build a device in Freestyle, save it, reopen the page and load it, then share it by code into a private window.
+0. **User playtest** of milestone 03 with a real controller: build the ball-and-ramp machine with the pad only, Start to run, Back to reset, then move the mouse and see the prompts switch.
 
 0. User: listen to the ding on the hosted page; tune `BELL_*` in `src/audio/bell.ts` if needed. Merge PR 4 (milestone 05) to `main`.
 

@@ -355,3 +355,29 @@ body.editor .ui {
 .editor-panel button.danger {
   color: #ff8a7a;
 }
+
+/* Gamepad prompts (milestone 03): no number keys on the tray; a cursor reticle on the board. */
+.tray.pad .tray-key {
+  display: none;
+}
+.pad-cursor {
+  position: absolute;
+  width: 26px;
+  height: 26px;
+  margin: -13px 0 0 -13px;
+  border: 2px solid #e8b04a;
+  border-radius: 50%;
+  box-shadow: 0 0 0 2px rgba(42, 31, 23, 0.6);
+  pointer-events: none;
+}
+.pad-cursor::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 4px;
+  height: 4px;
+  margin: -2px 0 0 -2px;
+  border-radius: 50%;
+  background: #e8b04a;
+}
