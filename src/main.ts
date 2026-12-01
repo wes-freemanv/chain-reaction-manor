@@ -16,6 +16,10 @@ import type { LevelDef } from './levels/types.ts';
 import { editorLevel, exportLevel, loadLevel } from './game/editor.ts';
 import { createEditorPanel } from './ui/editor-panel.ts';
 import { createFreestylePanel } from './ui/freestyle-panel.ts';
+import { createLevelSelect } from './ui/level-select.ts';
+import { createLevelComplete } from './ui/level-complete.ts';
+import { createProgress } from './game/progress.ts';
+import { GARAGE_ORDER } from './levels/garage.ts';
 import { createSceneView, type DrawPart } from './render/scene.ts';
 import { attachKeyboardMouse } from './input/keyboard-mouse.ts';
 import { createGamepadInput, padFamily } from './input/gamepad.ts';
@@ -58,6 +62,15 @@ function machineBox(parts: readonly PartSpec[]) {
     : { minX: -1500, maxX: 1500, minY: 0, maxY: 1500 };
 }
 
+/** window.localStorage, or null when the browser blocks it. */
+function browserStorage(): Storage | null {
+  try {
+    return window.localStorage;
+  } catch {
+    return null;
+  }
+}
+
 /** A fresh level for the editor: floor and end walls, like the Garage bench. */
 function blankLevel(): LevelDef {
   return {
@@ -88,6 +101,36 @@ async function boot() {
     : (query.get('level') ?? (hash.startsWith('editor=') ? hash.slice(7) : editing ? null : hash));
   const levelId = requested || DEFAULT_LEVEL_ID;
   window.addEventListener('hashchange', () => location.reload());
+
+  // The front door (milestone 09): no route, ?levels or #levels shows the level-select screen.
+  const progress = createProgress(browserStorage(), GARAGE_ORDER);
+  const garage = GARAGE_ORDER.map((id) => LEVELS[id]).filter((l): l is LevelDef => !!l);
+  if (query.has('levels') || hash === 'levels' || (!editing && !requested && !query.has('level'))) {
+    createLevelSelect(
+      container,
+      garage.map((l) => ({ level: l, state: progress.state(l.id) })),
+      [
+        { route: 'freestyle', name: 'Freestyle', note: 'Build anything, save and share it' },
+        {
+          route: { level: 'material-lab' },
+          name: 'Material lab',
+          note: 'Ice, wood and felt side by side',
+        },
+        { route: { level: 'garage-test' }, name: 'Test bench', note: 'Every part, one bell' },
+        { route: 'editor', name: 'Level editor', note: 'Make your own levels' },
+      ],
+    );
+    if (import.meta.env.DEV) {
+      window.render_game_to_text = () =>
+        JSON.stringify({
+          screen: 'select',
+          progress: progress.solved(),
+          levels: garage.map((l) => ({ id: l.id, name: l.name, state: progress.state(l.id) })),
+        });
+      window.advanceTime = () => {};
+    }
+    return;
+  }
   // The editor opens the requested level, or a blank one; play mode falls back to the default.
   const draft: LevelDef = editing
     ? (requested && LEVELS[requested]) || blankLevel()
@@ -110,15 +153,39 @@ async function boot() {
     else game.dispatch(a);
   };
   const tray = createTray(ui, level.tray, (slot) => dispatch({ type: 'pick', slot }));
+  // HUD: a Levels link back to the select screen; dev builds also list every level.
   const hud = createHud(ui, bus, level.name, [
-    ...Object.values(LEVELS).map((l) => ({
-      id: l.id,
-      name: l.name,
-      current: !editing && l.id === level.id,
-    })),
-    { id: 'freestyle', name: 'Freestyle', current: freestyle },
-    { id: 'editor', name: 'Level editor', current: editing && !freestyle },
+    { id: 'levels', name: '◀ Levels', current: false },
+    ...(import.meta.env.DEV
+      ? [
+          ...Object.values(LEVELS).map((l) => ({
+            id: l.id,
+            name: l.name,
+            current: !editing && l.id === level.id,
+          })),
+          { id: 'freestyle', name: 'Freestyle', current: freestyle },
+          { id: 'editor', name: 'Level editor', current: editing && !freestyle },
+        ]
+      : []),
   ]);
+  // Level complete (milestone 09): a Garage level's run that earns Works is saved as solved.
+  const inGarage = !editing && GARAGE_ORDER.includes(level.id);
+  const nextId = inGarage ? progress.next(level.id) : null;
+  const complete = inGarage
+    ? createLevelComplete(ui, {
+        nextId,
+        nextName: nextId ? (LEVELS[nextId]?.name ?? null) : null,
+        onRetry: () => dispatch({ type: 'reset' }),
+      })
+    : null;
+  bus.on('goalHit', ({ all }) => {
+    if (!all || !inGarage) return;
+    progress.solve(level.id);
+    complete?.show();
+  });
+  bus.on('modeChanged', ({ mode }) => {
+    if (mode === 'build') complete?.hide();
+  });
   /** Replaces the board with a level's parts (editor Load, Freestyle load/New/paste). */
   const loadBoard = (l: LevelDef) => {
     if (game.mode.kind !== 'build') game.dispatch({ type: 'reset' });
@@ -336,6 +403,8 @@ async function boot() {
         levelParts: level.parts.length,
         editor: editorPanel ? { active: true, ...editorPanel.meta() } : null,
         freestyle: freestyle ? { active: true } : null,
+        screen: freestyle ? 'freestyle' : editing ? 'editor' : 'level',
+        progress: progress.solved(),
         activeDevice: devices.device,
         trayHidden: tray.away,
         cursor: { x: Math.round(game.build.cursor.x), y: Math.round(game.build.cursor.y) },

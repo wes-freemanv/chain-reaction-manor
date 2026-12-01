@@ -14,12 +14,12 @@ Also from the same message: *"once the machine is set in motion, take away the i
 
 - **Tray hides during runs:** it slides away when Run starts and returns on Reset.
 - **Garage levels** (`src/levels/garage/*.level.json`, order in `src/levels/garage.ts`):
-  1. **Bridge the gap** (introduce planks): a ball on a high shelf, the bell on a lower shelf across a gap. Tray: 1 plank.
+  1. **Bridge the gap** (introduce planks): a ball on a long high shelf, the bell on a lower shelf across an 800 mm gap. Tray: 1 plank.
   2. **Ring the bell** (develop, the existing `first-bell`): over a wall with two planks.
-  3. **Domino effect** (introduce dominoes): the ball can't reach the bell, but a domino chain can.
-  4. **Into the cup** (introduce the cup and funnel): a ball dropped off-centre must end up resting in a cup.
-  5. **Spring board** (twist, introduce the bumper): the bell sits high; only a bumper's kick gets the ball there.
-  6. **Chain reaction** (master, capstone): a bell *and* a cup, using the chute, dominoes and a bumper.
+  3. **Domino effect** (introduce dominoes): the ball rolls off a shelf 200 mm up; a 60 mm step keeps it from the bell. Dominoes struck near the top topple forward and up the step. Tray: 10 dominoes.
+  4. **Into the cup** (introduce the cup and funnel): a ball dropped high on the left must come to rest in a cup on the floor. Tray: 1 plank, 1 funnel.
+  5. **Spring board** (twist, introduce the bumper): the bell sits on a shelf higher than the ball starts, so only a bumper's kick gets it there. Tray: 1 bumper, 2 planks.
+  6. **Chain reaction** (master, capstone): a bell *and* a cup. A steel ball drops onto a felt mat that stops slow balls, so only the chute's speed carries it across to the bell. A golf ball needs a plank and the funnel to reach the cup. Tray: chute, 2 planks, funnel, 4 dominoes, bumper.
 - **Progress store** (`src/game/progress.ts`), the same guarded `localStorage` pattern as the device store:
   - records solved levels
   - level 1 is always unlocked; level n unlocks once level n−1 is solved
@@ -45,10 +45,10 @@ Also from the same message: *"once the machine is set in motion, take away the i
 
 ## Acceptance criteria
 
-- [ ] The tray hides when a run starts and returns on Reset — test: `tests/browser/levels.mjs::tray hides during runs`
-- [ ] Progress: level 1 is always unlocked, level n unlocks when n−1 is solved, solved levels persist across store instances, and corrupt or blocked storage reads as nothing solved — test: `tests/unit/progress.test.ts`
-- [ ] Every Garage level parses, is listed in order, gives no Works with nothing placed, and gives Works with its known solution — test: `tests/determinism/levels.test.ts::garage levels`
-- [ ] In the browser:
+- [x] The tray hides when a run starts and returns on Reset — test: `tests/browser/levels.mjs::tray hides during runs`
+- [x] Progress: level 1 is always unlocked, level n unlocks when n−1 is solved, solved levels persist across store instances, and corrupt or blocked storage reads as nothing solved — test: `tests/unit/progress.test.ts`
+- [x] Every Garage level parses, is listed in order, gives no Works with nothing placed, and gives Works with its known solution — test: `tests/determinism/levels.test.ts::garage levels`
+- [x] In the browser:
   - the select screen shows level 1 unlocked and the others locked
   - playing level 1 with its solution shows the level-complete panel
   - Next level opens level 2, and the select screen then shows level 1 solved and level 2 unlocked
@@ -70,3 +70,20 @@ User opens the game, sees the Garage level list, solves level 1, is taken to lev
 ## Notes
 
 - Each level is designed headlessly first: lay it out, check that nothing placed fails, then search placements for a solution. The solution is kept in the level test, so physics tuning that breaks a level fails CI.
+
+### Progress log (2026-12-01)
+
+- Red (`test(m09)` commit) → green. 86/86 Node tests, all five browser tests (new `levels.mjs`), smoke, and the Chromium golden pass; the golden hash is unchanged.
+- **Level design** (headless, scripted searches; known solutions are locked in `tests/determinism/levels.test.ts`):
+  - **Bridge the gap:** with nothing placed the ball drops into the gap; 64 plank placements bridge it (forgiving on purpose).
+  - **Domino effect** took three tries:
+    1. A wall can't be crossed by dominoes: they lean on it.
+    2. A ball rolling on the floor hits a 200 mm domino 40 mm up and it falls *backward*: the base is kicked out.
+    3. Final: the ball runs along a shelf 200 mm up and strikes the first domino near its top; a 60 mm step stops the ball but not a falling domino. 8–11 dominoes work.
+  - **Into the cup:** the funnel alone never works; 51 plank-plus-funnel layouts do.
+  - **Spring board:** planks alone never work (the bell's shelf is higher than the start); 19 bumper placements do.
+  - **Chain reaction:** each half alone gives no Works; the chute + plank + funnel layout gives Works with both goals.
+- **Routes:** the default route is now the level-select screen. `npm run smoke` checks it, then boots `?level=garage-test`. HUD: "◀ Levels" for everyone; dev builds also list every level.
+- **Level-complete panel:** shown on Works in a Garage level, with Next / Retry (R) / Levels. Progress is saved under `crm.progress.v1`.
+- **Tray:** slides away during runs and returns on Reset.
+- **Level files:** `src/levels/**/*.level.json` is now in `.prettierignore`. An earlier blanket `prettier --write src` had reflowed `first-bell.level.json`; it was rewritten in the canonical one-part-per-line format.

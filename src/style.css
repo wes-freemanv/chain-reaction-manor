@@ -390,3 +390,158 @@ body.editor .ui {
   border-radius: 50%;
   background: #e8b04a;
 }
+
+/* Level-select screen (milestone 09). */
+.level-select {
+  position: absolute;
+  inset: 0;
+  overflow-y: auto;
+  padding: clamp(24px, 6vh, 64px) max(5vw, 16px);
+  background: radial-gradient(120% 80% at 50% 0%, #4a3626 0%, #2a1f17 60%, #1d1510 100%);
+  color: #f1e4c8;
+}
+.select-head h1 {
+  margin: 0;
+  font-size: clamp(32px, 5vw, 52px);
+  line-height: 1.05;
+  letter-spacing: -0.02em;
+}
+.select-head p {
+  margin: 8px 0 28px;
+  max-width: 60ch;
+  opacity: 0.85;
+}
+.level-select h2 {
+  margin: 32px 0 12px;
+  font-size: 18px;
+}
+.level-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  max-width: 1000px;
+}
+.level-card {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  grid-template-rows: auto auto;
+  column-gap: 12px;
+  align-items: center;
+  min-height: 92px;
+  padding: 14px 16px;
+  border: 2px solid #6b4a32;
+  border-radius: 12px;
+  background: #3b2c20;
+  color: inherit;
+  text-decoration: none;
+}
+a.level-card:hover {
+  border-color: #e8b04a;
+  transform: translateY(-2px);
+}
+.level-card.solved {
+  border-color: #6e9a4e;
+}
+.level-card.locked {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+.level-num {
+  grid-row: span 2;
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: #e8b04a;
+  color: #2a1f17;
+  font-weight: 800;
+  font-size: 20px;
+}
+.level-card.locked .level-num {
+  background: #6b4a32;
+  color: #f1e4c8;
+}
+.level-name {
+  font-weight: 700;
+  font-size: 17px;
+}
+.level-badge {
+  font-size: 13px;
+  opacity: 0.85;
+}
+.level-card.solved .level-badge {
+  color: #a8d888;
+  opacity: 1;
+}
+.extras-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 12px;
+  max-width: 1000px;
+}
+.extra-card {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: #33261b;
+  color: inherit;
+  text-decoration: none;
+  font-size: 13px;
+}
+.extra-card strong {
+  font-size: 15px;
+}
+.extra-card:hover {
+  background: #4a3626;
+}
+
+/* Level-complete panel (milestone 09). */
+.level-complete {
+  position: absolute;
+  left: 50%;
+  bottom: 28px;
+  transform: translateX(-50%);
+  padding: 14px 18px;
+  border: 2px solid #e8b04a;
+  border-radius: 14px;
+  background: rgba(42, 31, 23, 0.95);
+  color: #f1e4c8;
+  pointer-events: auto;
+  text-align: center;
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.45);
+}
+.lc-title {
+  margin: 0 0 10px;
+  font-weight: 800;
+  font-size: 20px;
+}
+.lc-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  justify-content: center;
+  align-items: center;
+}
+.lc-actions a,
+.lc-actions button {
+  padding: 8px 16px;
+  border: 0;
+  border-radius: 999px;
+  background: #4a3626;
+  color: #f1e4c8;
+  font:
+    600 14px system-ui,
+    sans-serif;
+  text-decoration: none;
+  cursor: pointer;
+}
+.lc-actions .lc-primary {
+  background: #e8b04a;
+  color: #2a1f17;
+}
