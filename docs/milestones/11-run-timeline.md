@@ -2,7 +2,7 @@
 
 ## Status
 
-in-progress
+done (2026-12-01)
 
 ## Objective
 
@@ -51,7 +51,7 @@ The gameplan's Run phase: *"Watch the machine play out. Scrub the timeline, slow
   - resuming returns to the frontier
 
   — test: `tests/browser/timeline.mjs`
-- [ ] Pausing, scrubbing and slow motion feel smooth and make machines fun to watch — verified by user playtest
+- [x] Pausing, scrubbing and slow motion feel smooth and make machines fun to watch — verified by user playtest 2026-12-01 ("feels good now")
 
 ## Exit condition
 
