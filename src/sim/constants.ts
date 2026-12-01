@@ -25,8 +25,9 @@ export const PRIMITIVE_MATERIALS = {
  * Material tuning (milestone 04). friction/restitution are per-material coefficients that
  * Rapier multiplies together (CoefficientCombineRule.Multiply), so each is the square root of
  * the like-on-like target (selfFriction/selfRestitution). Written as literals: `**` is banned
- * in sim/. density is effective kg/m^3. rolling is the velocity decay rate (1/s) applied to a
- * ball while it touches a surface of this material (Rapier has no rolling resistance).
+ * in sim/. density is effective kg/m^3. rolling is the dimensionless rolling-resistance
+ * coefficient c_rr (Rapier has none): a ball touching a surface decelerates by c_rr * g, a
+ * small constant set by gravity, not by speed (playtest 2026-12-01: sanded wood rolls freely).
  * linearDamping is linear air drag (1/s). airDrag is quadratic air drag, c in a = -c |v| v
  * (1/m, = rho Cd A / 2m): gentle at low speed, realistic at high speed. shellArealDensity > 0
  * marks a hollow ball (kg/m^2).
@@ -39,7 +40,7 @@ export const MATERIAL_TABLE = {
     restitution: 0.67082,
     selfFriction: 0.45,
     selfRestitution: 0.45,
-    rolling: 0.3,
+    rolling: 0.002,
     linearDamping: 0,
     shellArealDensity: 0,
     airDrag: 0,
@@ -51,7 +52,7 @@ export const MATERIAL_TABLE = {
     restitution: 0.74162,
     selfFriction: 0.35,
     selfRestitution: 0.55,
-    rolling: 0.08,
+    rolling: 0.001,
     linearDamping: 0,
     shellArealDensity: 0,
     airDrag: 0,
@@ -63,7 +64,7 @@ export const MATERIAL_TABLE = {
     restitution: 0.89443,
     selfFriction: 1.0,
     selfRestitution: 0.8,
-    rolling: 0.6,
+    rolling: 0.01,
     linearDamping: 0,
     shellArealDensity: 0,
     airDrag: 0,
@@ -75,7 +76,7 @@ export const MATERIAL_TABLE = {
     restitution: 0.44721,
     selfFriction: 0.02,
     selfRestitution: 0.2,
-    rolling: 0.02,
+    rolling: 0.0005,
     linearDamping: 0,
     shellArealDensity: 0,
     airDrag: 0,
@@ -87,7 +88,7 @@ export const MATERIAL_TABLE = {
     restitution: 0.22361,
     selfFriction: 0.8,
     selfRestitution: 0.05,
-    rolling: 3.0,
+    rolling: 0.3,
     linearDamping: 0,
     shellArealDensity: 0,
     airDrag: 0,
@@ -99,7 +100,7 @@ export const MATERIAL_TABLE = {
     restitution: 0.88318,
     selfFriction: 0.45,
     selfRestitution: 0.78,
-    rolling: 0.15,
+    rolling: 0.002,
     linearDamping: 0.02,
     shellArealDensity: 0,
     airDrag: 0,
@@ -113,7 +114,7 @@ export const MATERIAL_TABLE = {
     restitution: 0.92195,
     selfFriction: 0.01,
     selfRestitution: 0.85,
-    rolling: 0.03,
+    rolling: 0.003,
     linearDamping: 0,
     shellArealDensity: 0.53715, // 2.7 g at r = 20 mm
     // rho 1.2 kg/m^3, Cd 0.5, A = pi (0.02 m)^2, m = 2.7 g -> 0.1396 1/m (terminal ~8.4 m/s).

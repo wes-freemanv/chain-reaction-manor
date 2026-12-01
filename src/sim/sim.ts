@@ -5,7 +5,9 @@ import type { PartSpec, PartType } from './parts.ts';
 import { buildWorld, type BuiltWorld } from './build-world.ts';
 import { createTriggers, touching, type GoalHit, type Triggers } from './triggers.ts';
 import { MATERIALS } from './materials.ts';
-import { SIM_DT } from './constants.ts';
+import { GRAVITY_Y, SIM_DT } from './constants.ts';
+
+const G = -GRAVITY_Y;
 
 export type { GoalHit } from './triggers.ts';
 
@@ -127,11 +129,11 @@ export function createSim(R: Rapier, parts: readonly PartSpec[], opts: SimOption
 }
 
 /**
- * Rolling resistance (milestone 04). Rapier has none, so a ball would roll forever. Each
- * material ball that touches something decays its velocity by (1 - k dt). For each touching
- * surface the pair rate is the mean of the ball's and the surface's rolling rates, and k is
- * the max over surfaces, which is independent of contact iteration order. Only + - * / and
- * max, so it stays deterministic.
+ * Rolling resistance (milestone 04; gravity-based since playtest 2026-12-01). Rapier has none.
+ * A material ball touching something decelerates by c_rr * g along its motion, where c_rr is
+ * the mean of the ball's and the surface's coefficients, maxed over every touching surface
+ * (independent of contact order). Constant, not speed-proportional: sanded wood barely slows
+ * a ball, gravity does the driving, and felt still stops it. Only + - * / and sqrt.
  */
 function applyRollingResistance(built: BuiltWorld): void {
   const { world, rollingByCollider } = built;
@@ -145,8 +147,10 @@ function applyRollingResistance(built: BuiltWorld): void {
       if (rate > k && touching(built, b.collider, other)) k = rate;
     });
     if (k <= 0) continue;
-    const f = Math.max(0, 1 - k * SIM_DT);
     const v = b.body.linvel();
+    const speed = Math.sqrt(v.x * v.x + v.y * v.y);
+    if (speed === 0) continue;
+    const f = Math.max(0, 1 - (k * G * SIM_DT) / speed);
     const w = b.body.angvel();
     b.body.setLinvel({ x: v.x * f, y: v.y * f, z: v.z * f }, false);
     b.body.setAngvel({ x: w.x * f, y: w.y * f, z: w.z * f }, false);

@@ -57,6 +57,7 @@ Both revise milestone 02 feel decisions: #1 "Empty hand after place" and #9 "Run
   - a run on `material-lab` with three balls uses at least two camera angles, and every cut is at least `MIN_HARD_CUT_S` after the previous one
 
   — test: `tests/browser/build-run-reset.mjs::sticky placement`, `::director camera`
+- [x] (Playtest 2026-12-01) Sanded wood: a wood ball rolling at 1 m/s on wood keeps more than 0.93 m/s after 2 s; down a 10° wood plank it gains speed at about (5/7)·g·sin 10° (1.1–1.35 m/s after 1 s); felt still stops a 2 m/s ball within 2 m — test: `tests/determinism/materials.test.ts::sanded wood: balls roll freely, driven by gravity`
 - [ ] Building is quicker and runs are nicer to watch: slower, further back, with readable cuts — verified by user playtest
 
 ## Exit condition
@@ -91,3 +92,13 @@ User picks dominoes once and clicks a row of them, presses Space, and watches th
   - Reset eases back at ω 3.5 (was 9). Manual pan/zoom stays at ω 22.
 - **Found in live-iterate:** the material-lab master frames the whole board, so the action never left it and the run played as one static shot. Added an **establishing** rule (cut in closer after 2.5 s when the action's own frame is less than 0.75× the master's) and a **coverage** rule (a new angle after 6 s on one action shot). Both are unit-tested.
 - **Garage chute → bell run:** master → goal close-up from yaw −14° as the ball approaches the bell → WORKS! → master once settled. Screenshots: `output/iterate/m08-*.png`.
+
+### Playtest 2026-12-01: sanded wood
+
+- **User:** "the changes are good, but the friction on wood is too slow; imagine each wooden part has been smoothly sanded. The balls should roll with little to no resistance; account for gravity."
+- **Cause:** milestone 04's rolling resistance decayed a ball's speed in proportion to speed (k·v; wood k = 0.3/s, so 0.3 m/s² at 1 m/s), roughly 20× real sanded wood.
+- **Fix:** rolling resistance is now the physical model: a constant deceleration c_rr·g (rolling resistance comes from the normal force, i.e. gravity), with c_rr the mean of the ball's and the surface's coefficient, maxed over touching surfaces.
+  - Coefficients: wood 0.002 (sanded), steel 0.001, rubber 0.01, ice 0.0005, golf 0.002, celluloid 0.003, felt 0.3 (still the stopper).
+  - Sliding friction is unchanged, so wood blocks still grip.
+- **Result:** a wood ball keeps 1 m/s for seconds on the flat, and gravity drives it down slopes at the textbook (5/7)·g·sinθ. Every existing test still passes, including the first-bell solvability test and the golden hash (legacy bodies have no rolling resistance).
+- **material-lab:** the wood ball now carries about 1.3 m/s the length of its shelf, like the ice ball; felt still stops it about 0.4 m past its ramp.
