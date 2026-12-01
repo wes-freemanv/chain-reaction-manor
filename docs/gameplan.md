@@ -37,7 +37,11 @@ Like-on-like targets below. Mixed pairs combine multiplicatively from per-materi
 
 ## Later in the game (post-Garage; see backlog)
 
-- **The manor as 3D rooms built from 2.5D boards** ([ADR-0002](architectural-decisions/0002-3d-room-of-2-5d-boards.md)): each room is a full 3D space, and machines are built on flat boards (walls, workbench, shelves) linked by handoff portals.
+- **The manor as full 3D rooms** ([ADR-0003](architectural-decisions/0003-full-3d-rooms.md), user 2026-12-01): after the 2.5D Garage tutorial, each room is a full 3D physics space (width, height and depth, plus time through the run timeline).
+  - Building starts from a top-down view that moves to focus areas.
+  - Each room has its own multi-step goal (the user's example: cook an omelet for breakfast).
+  - Each room unlocks new materials, new parts and, in a later room, Vehicles, but only items that work well and are fun.
+  - The first room is a simpler one that proves 3D building. The Kitchen comes after.
 - **Vehicles and tracks:** unlockable 1:64-scale toy race cars, called **Vehicles** in game. Original designs, powered only by gravity, running on snap-together tracks (straights, curves, loops, jumps) and able to hand off between boards.
 - **Level builder** (dev tool first, [milestone 06](milestones/06-dev-level-builder.md)): we author levels in game and export level files to co-edit.
 - **Freestyle mode:** players build their own devices with every unlocked part, reusing the level builder.
@@ -127,7 +131,7 @@ Placed parts ease into position with small spring animations. The cursor and sel
 
 - **Not a physics textbook.** No text-box tutorials. Teaching happens through level layout. Physics explanations live only in the optional Inventor's Notebook (post-v1).
 - **No timers or fail states.** No visible countdowns, lives or punishment. Failure is only ever funny and informative.
-- **Not free-form 3D physics.** Rooms are 3D, but every machine is built on readable 2.5D boards ([ADR-0002](architectural-decisions/0002-3d-room-of-2-5d-boards.md), amended 2026-11-30). No free camera orbit while building, and no full 3D physics puzzles.
+- ~~Not free-form 3D physics.~~ Changed 2026-12-01 ([ADR-0003](architectural-decisions/0003-full-3d-rooms.md)): rooms use full 3D physics, and the Garage stays the 2.5D tutorial. Still no free-flying camera while building: the top-down view moves between focus areas.
 - **No non-deterministic shortcuts.** Nothing random in the sim, and no frame-rate-dependent physics. If a feature can't be deterministic, it doesn't ship.
 - **v1 has no online services.** No accounts, servers or live leaderboards.
 
