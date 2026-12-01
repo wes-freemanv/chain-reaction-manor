@@ -7,6 +7,7 @@ import {
   MIN_HARD_CUT_S,
   MIN_SHOT_S,
   DRIFT_MAX_MPS,
+  MASTER_ESTABLISH_S,
   type DirectorOptions,
 } from '../../src/render/director.ts';
 import { frameBox } from '../../src/render/camera-math.ts';
@@ -115,4 +116,20 @@ test('slow drift', () => {
     }
     prev = { ...r.shot.target };
   }
+});
+
+test('establishing master, then closer coverage with fresh angles', () => {
+  // A big machine: the master frames the whole board, so the action never leaves it.
+  const d = createDirector(opts);
+  d.start(0, { minX: -3, maxX: 3, minY: 0, maxY: 2.5 });
+  const master = d.shot.target.halfHeight;
+  // One ball rolling slowly along the middle shelf for 14 s.
+  const cuts = run(d, 0, 14, (t) => [body(-2.5 + t * 0.3, 1.4, 0.3, 0)]);
+  assert.ok(cuts.length >= 2, `cuts in a long run (${JSON.stringify(cuts)})`);
+  assert.ok(cuts[0].t >= MASTER_ESTABLISH_S - 1e-9, 'the master establishes first');
+  assert.equal(cuts[0].kind, 'action');
+  assert.ok(d.shot.target.halfHeight < master, 'coverage is closer than the master');
+  assert.ok(new Set(cuts.map((c) => c.angle)).size >= 2, 'more than one angle');
+  for (let i = 1; i < cuts.length; i++)
+    assert.ok(cuts[i].t - cuts[i - 1].t >= MIN_SHOT_S - 1e-9, 'unhurried cuts');
 });

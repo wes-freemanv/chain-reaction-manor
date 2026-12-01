@@ -44,14 +44,15 @@ Both revise milestone 02 feel decisions: #1 "Empty hand after place" and #9 "Run
 
 ## Acceptance criteria
 
-- [ ] After placing, the same kind, rotation and material stay in hand while the slot has parts left. The hand empties when the slot runs out. Picking another slot switches. Esc empties the hand and keeps the last placed part selected; a second Esc clears the selection — test: `tests/unit/build-state.test.ts::sticky placement`
-- [ ] The run starts on a master shot that frames the whole machine further back than milestone 02's fit — test: `tests/unit/director.test.ts::master shot at run start`
-- [ ] The director never cuts sooner than `MIN_SHOT_S` while the action is still in frame, and cuts (to a different angle) when it leaves — test: `tests/unit/director.test.ts::holds and cuts`
-- [ ] The director frames all moving bodies and doesn't chase the fastest one: a fast body inside the frame causes no cut — test: `tests/unit/director.test.ts::frames the action, not the fastest body`
-- [ ] A ball heading for a goal gets a goal close-up — test: `tests/unit/director.test.ts::goal close-up`
-- [ ] When the machine settles, the director returns to the master shot — test: `tests/unit/director.test.ts::settles to master`
-- [ ] Within a shot the camera drifts no faster than the cap — test: `tests/unit/director.test.ts::slow drift`
-- [ ] In the browser:
+- [x] After placing, the same kind, rotation and material stay in hand while the slot has parts left. The hand empties when the slot runs out. Picking another slot switches. Esc empties the hand and keeps the last placed part selected; a second Esc clears the selection — test: `tests/unit/build-state.test.ts::sticky placement`
+- [x] The run starts on a master shot that frames the whole machine further back than milestone 02's fit — test: `tests/unit/director.test.ts::master shot at run start`
+- [x] The director never cuts sooner than `MIN_SHOT_S` while the action is still in frame, and cuts (to a different angle) when it leaves — test: `tests/unit/director.test.ts::holds and cuts`
+- [x] The director frames all moving bodies and doesn't chase the fastest one: a fast body inside the frame causes no cut — test: `tests/unit/director.test.ts::frames the action, not the fastest body`
+- [x] A ball heading for a goal gets a goal close-up — test: `tests/unit/director.test.ts::goal close-up`
+- [x] When the machine settles, the director returns to the master shot — test: `tests/unit/director.test.ts::settles to master`
+- [x] Within a shot the camera drifts no faster than the cap — test: `tests/unit/director.test.ts::slow drift`
+- [x] The master is an establishing shot: on a big machine it cuts in closer after `MASTER_ESTABLISH_S`, and long action shots get fresh angles (coverage), with cuts never closer together than `MIN_SHOT_S` — test: `tests/unit/director.test.ts::establishing master, then closer coverage with fresh angles`
+- [x] In the browser:
   - clicking five times with a domino picked places five dominoes
   - a run on `material-lab` with three balls uses at least two camera angles, and every cut is at least `MIN_HARD_CUT_S` after the previous one
 
@@ -72,3 +73,21 @@ User picks dominoes once and clicks a row of them, presses Space, and watches th
 
 - Milestone 02 feel decisions #1 and #9 are superseded by this milestone (noted in milestone 02).
 - **Director timing:** the director runs on render time, not sim time. Cuts never affect the simulation and are not part of replays.
+
+### Progress log (2026-12-01)
+
+- Red (`test(m08)` commit) → green. 79/79 Node tests, all four browser tests, smoke, and the Chromium golden pass; the golden hash is unchanged.
+- **Sticky placement:**
+  - `BuildState.press` keeps the held kind, rotation and material until the slot runs out.
+  - `cancel` (Esc, and the gamepad's B for a held part) empties the hand first and keeps the selection; a second Esc clears the selection.
+  - Setup-only test changes for the new rule:
+    - the `placeAt` helper empties the hand after placing
+    - the material-swap test presses Esc before swapping the placed part
+    - the browser test rotates the plank before placing it and uses Esc
+    - the gamepad test reaches the plank with one D-pad press and empties the hand with B
+- **Director:** `src/render/director.ts` (pure; covered by `tests/unit/director.test.ts`). The camera controller's `director` mode replaces `fit` and `follow`.
+  - Cuts are instant, to a different angle. Angles are yaw/pitch offsets; angle 0 is exactly the build view, so picking is unchanged.
+  - Between cuts, the shot drifts at most 0.35 m/s and the camera eases at ω 2.2.
+  - Reset eases back at ω 3.5 (was 9). Manual pan/zoom stays at ω 22.
+- **Found in live-iterate:** the material-lab master frames the whole board, so the action never left it and the run played as one static shot. Added an **establishing** rule (cut in closer after 2.5 s when the action's own frame is less than 0.75× the master's) and a **coverage** rule (a new angle after 6 s on one action shot). Both are unit-tested.
+- **Garage chute → bell run:** master → goal close-up from yaw −14° as the ball approaches the bell → WORKS! → master once settled. Screenshots: `output/iterate/m08-*.png`.

@@ -10,7 +10,8 @@
 
 ## Current milestone
 
-- [03 — Gamepad](milestones/03-gamepad-first-class.md): **in-progress**, 8/9 AC (branch `m03-gamepad`, PR open). Open: the real-controller playtest.
+- [08 — Sticky placement and director camera](milestones/08-sticky-placement-and-director-camera.md): **in-progress**, all automated AC green (branch `m08-sticky-director`, PR open, based on `m03-gamepad`). Open: the user playtest.
+- [03 — Gamepad](milestones/03-gamepad-first-class.md): **in-progress**, 8/9 AC (branch `m03-gamepad`, PR 7 open). Open: the real-controller playtest.
 - [07 — Freestyle](milestones/07-freestyle.md): **done** (playtest passed 2026-11-30). Merged to `main` (PR 6).
 - [06 — Dev level builder](milestones/06-dev-level-builder.md): **done** (playtest passed 2026-11-30). Merged to `main` (PR 5).
 - [05 — Fun parts and goals](milestones/05-fun-parts-and-goals.md): **done** (playtest passed 2026-11-30, friction and positioning confirmed). Merged to `main` (PR 4).
@@ -21,6 +22,7 @@
 
 ## Last action
 
+- **Milestone 08 (user feedback 2026-12-01):** sticky placement (the picked part stays in hand until the slot runs out; Esc / B empties it), and the director camera (`src/render/director.ts`): establishing master shot, closer action coverage from several angles with instant cuts held at least 2.2 s, goal close-ups, back to master on settle, slow drift and gentler easing.
 - **Milestone 03 gamepad (red → green):** stick cursor with radial deadzone and soft snap, full button map (A place/grab, B delete, X material, Y free, LB/RB and LT/RT rotate, D-pad tray and zoom, Start/Back), trigger zoom modifier, disconnect-safe drags, and prompts that follow the device (Xbox / PlayStation glyphs).
 - **Milestone 07 closed** (PR 6 merged).
 - **Milestone 07 (red → green):**

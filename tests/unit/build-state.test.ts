@@ -29,7 +29,8 @@ test('sticky placement', async () => {
   game.dispatch({ type: 'place' });
   const last = b.parts.at(-1)!.spec.id;
   game.dispatch({ type: 'pick', slot: 2 }); // block
-  assert.equal(b.holding?.mode === 'new' && b.holding.kind, 'box', 'switched to blocks');
+  const held = b.holding as { mode: string; kind: string } | null; // TS narrowed it to null above
+  assert.equal(held?.kind, 'box', 'switched to blocks');
   game.dispatch({ type: 'cancel' });
   assert.equal(b.holding, null, 'Esc empties the hand');
   assert.equal(b.selection, last, 'and keeps the last placed part selected');
@@ -106,6 +107,7 @@ test('material swap', async () => {
   game.dispatch({ type: 'cursorMove', x: SPOTS.clear.x, y: SPOTS.clear.y });
   game.dispatch({ type: 'place' });
   assert.equal(b.parts[0].spec.mat, 'rubber');
+  game.dispatch({ type: 'cancel' }); // sticky placement (milestone 08): Esc empties the hand
   game.dispatch({ type: 'swapMaterial', dir: 1 });
   assert.equal(b.parts[0].spec.mat, 'wood');
 
