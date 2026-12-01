@@ -20,6 +20,7 @@ export async function makeGame(level: LevelDef = GARAGE_TEST, opts: GameOptions 
     'buildChanged',
     'placementRefused',
     'goalHit',
+    'bellStruck',
   ] as const) {
     bus.on(name, (payload) => events.push({ name, payload }));
   }

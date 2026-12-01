@@ -183,9 +183,13 @@ export const CHUTE_RESTITUTION = 0;
 export const CHUTE_SURFACE_STEP_DEG = 1;
 /** Flat exit lip at the bottom end so a spinning ball rolls off cleanly, mm. */
 export const CHUTE_LIP_HALF_MM = 40;
-/** Bell goal half-size (physics box), mm, and the arrival speed that rings it. */
+/** Bell goal half-size (physics box), mm, and the strike speed that rings it. A strike is
+ * measured from the jolt the bell receives (contact impulse / (mass × (1 + bounce))), so a
+ * ball knocked into it by another counts, and resting contact (≈ g·dt) never does. */
 export const BELL_HALF_MM = { hw: 60, hh: 90 } as const;
-export const BELL_STRIKE_SPEED_MPS = 0.35;
+export const BELL_STRIKE_SPEED_MPS = 0.12;
+/** After a strike the bell can ring again this many steps later (one hit spans a few steps). */
+export const BELL_RESTRIKE_STEPS = 24;
 /** Cup goal: 160 mm inside, 20 mm walls, 160 mm tall; fires after a ball rests inside. */
 export const CUP = { innerHalf: 80, wall: 20, halfHeight: 80 } as const;
 export const CUP_REST_SPEED_MPS = 0.05;

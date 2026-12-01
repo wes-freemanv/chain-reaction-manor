@@ -3,13 +3,19 @@
 import type { Rapier } from './physics.ts';
 import type { PartSpec, PartType } from './parts.ts';
 import { buildWorld, type BuiltWorld } from './build-world.ts';
-import { createTriggers, touching, type GoalHit, type Triggers } from './triggers.ts';
+import {
+  createTriggers,
+  touching,
+  type BellStrike,
+  type GoalHit,
+  type Triggers,
+} from './triggers.ts';
 import { MATERIALS } from './materials.ts';
 import { GRAVITY_Y, SIM_DT } from './constants.ts';
 
 const G = -GRAVITY_Y;
 
-export type { GoalHit } from './triggers.ts';
+export type { BellStrike, GoalHit } from './triggers.ts';
 
 export interface BodyState {
   id: number;
@@ -47,6 +53,8 @@ export interface Sim {
   readonly goalIds: readonly number[];
   /** Goal hits since the last call (each goal fires at most once per run). */
   takeGoalHits(): GoalHit[];
+  /** Bell strikes since the last call: every strike rings, not just the goal-firing one. */
+  takeBellStrikes(): BellStrike[];
   /** True when every dynamic body is asleep (vacuously true with none). */
   allDynamicSleeping(): boolean;
   dispose(): void;
@@ -67,7 +75,6 @@ export function createSim(R: Rapier, parts: readonly PartSpec[], opts: SimOption
     step() {
       applyRollingResistance(built);
       applyAirDrag(built);
-      triggers.beforeStep();
       built.world.step();
       pinToPlane(built);
       stepCount += 1;
@@ -97,6 +104,9 @@ export function createSim(R: Rapier, parts: readonly PartSpec[], opts: SimOption
     },
     takeGoalHits() {
       return triggers.take();
+    },
+    takeBellStrikes() {
+      return triggers.takeStrikes();
     },
     readBodies() {
       return built.bodies.map(({ spec, body }) => {

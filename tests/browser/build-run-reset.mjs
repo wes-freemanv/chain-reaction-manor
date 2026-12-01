@@ -174,7 +174,8 @@ try {
   t.eq(s.works, true, 'works after every goal fired');
   const sfx = await page.evaluate('JSON.stringify(window.sfx_log?.() ?? null)');
   const dings = (JSON.parse(sfx) ?? []).filter((e) => e.name === 'bell');
-  t.eq(dings.length, 1, 'the bell dinged once');
+  // Every strike dings (playtest 2026-12-01): a bouncing golf ball may ring it more than once.
+  t.ok(dings.length >= 1, `the bell dinged (${dings.length}×)`);
   t.ok(
     dings[0]?.gain > 0 && dings[0]?.gain <= 1,
     `ding volume follows the strike (${dings[0]?.gain})`,

@@ -213,9 +213,11 @@ async function boot() {
     view.camera.endRun();
   });
   const sfx = createSfx();
-  bus.on('goalHit', ({ id, kind, speed }) => {
-    view.lightGoal(id);
-    if (kind === 'bell') sfx.bell(speed);
+  bus.on('goalHit', ({ id }) => view.lightGoal(id));
+  // Every strike rings and swings the bell, not only the one that fires the goal.
+  bus.on('bellStruck', ({ id, speed }) => {
+    sfx.bell(speed);
+    view.swingBell(id, speed);
   });
   bus.on('placementRefused', ({ reason }) => {
     if (reason === 'trayEmpty') tray.shake();

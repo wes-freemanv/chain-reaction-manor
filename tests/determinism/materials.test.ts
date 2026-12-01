@@ -260,3 +260,22 @@ test('sanded wood: balls roll freely, driven by gravity', () => {
   felt.dispose();
   assert.ok(x < 2, `felt stops a 2 m/s ball within 2 m (${x} m)`);
 });
+
+test('slow balls keep rolling (no sleeping), and runs still settle', () => {
+  // Playtest 2026-12-01: a slowly rolling ball froze short of the bell: Rapier put it to sleep
+  // below ~0.1 m/s. A wood ball rolling at 0.15 m/s on sanded wood must keep going.
+  const sim = createSim(R, [floor('wood'), ball(2, 'wood', 0, 40)]);
+  sim.setLinvel(2, 0.15, 0, -3.75);
+  stepN(sim, 4 * 120);
+  const x = bodyOf(sim, 2).x;
+  assert.ok(x > 0.35, `still rolling: ${x} m after 4 s (expect ≈0.44)`);
+  assert.equal(sim.allDynamicSleeping(), false, 'a rolling ball is not settled');
+  // Once it really stops, the run settles (well before the 60 s cap).
+  let settledAt = -1;
+  for (let i = 0; i < 20 * 120 && settledAt < 0; i++) {
+    sim.step();
+    if (sim.allDynamicSleeping()) settledAt = i;
+  }
+  sim.dispose();
+  assert.ok(settledAt >= 0, 'the run settles once everything is still');
+});
