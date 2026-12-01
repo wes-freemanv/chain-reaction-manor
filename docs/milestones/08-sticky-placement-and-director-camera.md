@@ -59,6 +59,8 @@ Both revise milestone 02 feel decisions: #1 "Empty hand after place" and #9 "Run
   — test: `tests/browser/build-run-reset.mjs::sticky placement`, `::director camera`
 - [x] (Playtest 2026-12-01) Sanded wood: a wood ball rolling at 1 m/s on wood keeps more than 0.93 m/s after 2 s; down a 10° wood plank it gains speed at about (5/7)·g·sin 10° (1.1–1.35 m/s after 1 s); felt still stops a 2 m/s ball within 2 m — test: `tests/determinism/materials.test.ts::sanded wood: balls roll freely, driven by gravity`
 - [x] (Playtest 2026-12-01) The chute keeps a ball's speed: released at its mouth, a wood ball leaves at ≥ 85% of the ideal rolling speed (≈2.8 m/s), within 20° of level — test: `tests/determinism/fun-parts.test.ts::chute keeps the ball fast`
+- [x] (Playtest 2026-12-01) The bell reacts to every strike: a second ball, a gentle 0.25 m/s roll, and a ball knocked into it by another all ring it. A ball resting against it never does, and the goal still counts once — test: `tests/determinism/goals.test.ts::the bell reacts to every strike`
+- [x] (Playtest 2026-12-01) Slow balls are never frozen: a wood ball at 0.1 m/s rolls its full free-roll distance, and runs still settle — test: `tests/determinism/materials.test.ts::slow balls keep rolling (no sleeping), and runs still settle`
 - [ ] Building is quicker and runs are nicer to watch: slower, further back, with readable cuts — verified by user playtest
 
 ## Exit condition
@@ -114,3 +116,16 @@ User picks dominoes once and clicks a row of them, presses Space, and watches th
   - A separate lip box made the ball hop at the junction, which is why the lip is part of the mesh.
   - Placement and rendering still use the segment outline, which lies on the same curve.
 - **Result:** exit 2.63 m/s from the mouth (94% of ideal) and 3.23 of 3.27 m/s when dropped in from 20 cm (99%), leaving level. All other tests unchanged, and the golden hash is unchanged.
+
+### Playtest 2026-12-01: the second ball didn't ring the bell
+
+- **User:** "the 2nd wooden ball used that was supposed to ring the bell does not. The ball rolls into the bell, but the bell does not react."
+- **Causes:**
+  - The ding was tied to the goal event, which fires once per run, so after the first ring the bell ignored everything.
+  - The strike test needed the striking body's own approach speed ≥ 0.35 m/s on a *new* contact. A slow ball, or a ball knocked into the bell by another, never rang it.
+  - Separately, Rapier's sleeping froze slowly rolling balls (below ~0.1 m/s) a few centimetres short of where they would have rolled on sanded wood.
+- **Fix:**
+  - Every bell strike is now its own sim event (`takeBellStrikes()` → `bellStruck`). Each strike dings (louder for harder hits) and swings the bell visibly; the goal still fires on the first strike only.
+  - A strike is measured from the jolt the bell receives: contact impulse ÷ (mass × (1 + bounce)), which equals the arrival speed for a direct hit. The threshold is 0.12 m/s, with a 0.2 s re-strike gap so one hit counts once. Resting contact (≈ g·dt) never rings it, and knock-ons do.
+  - Material bodies no longer sleep (`setCanSleep(false)`). A run counts as settled when every material body has been nearly still (< 5 mm/s, < 0.1 rad/s) for 0.5 s. Legacy (milestone 01) bodies still sleep, so the golden hash is unchanged.
+- **Browser check:** a golf ball dropped on the bell dings four times as it bounces (gain 1.00 → 0.28), and a wooden ball rolling into the already-rung bell later gets its own soft ding.

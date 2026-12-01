@@ -202,3 +202,9 @@ export const TOUCH_GAP_M = 0.002;
 /** Editor resize step and minimum, as half-sizes in mm (so the full size changes by 10 mm). */
 export const RESIZE_STEP_HALF_MM = 5;
 export const RESIZE_MIN_HALF_MM = 5;
+
+/** A run has settled when every material body moved slower than these for SETTLE_STEPS steps
+ * in a row (they never sleep; legacy bodies still use Rapier's sleeping). */
+export const SETTLE_SPEED_MPS = 0.005;
+export const SETTLE_SPIN_RADPS = 0.1;
+export const SETTLE_STEPS = 60;

@@ -11,7 +11,13 @@ import {
   type Triggers,
 } from './triggers.ts';
 import { MATERIALS } from './materials.ts';
-import { GRAVITY_Y, SIM_DT } from './constants.ts';
+import {
+  GRAVITY_Y,
+  SETTLE_SPEED_MPS,
+  SETTLE_SPIN_RADPS,
+  SETTLE_STEPS,
+  SIM_DT,
+} from './constants.ts';
 
 const G = -GRAVITY_Y;
 
@@ -66,6 +72,8 @@ export function createSim(R: Rapier, parts: readonly PartSpec[], opts: SimOption
   let built: BuiltWorld = buildWorld(R, parts);
   let triggers: Triggers = createTriggers(built);
   let stepCount = 0;
+  /** Consecutive steps every material body has been nearly still. */
+  let stillSteps = 0;
 
   return {
     get stepCount() {
@@ -78,6 +86,7 @@ export function createSim(R: Rapier, parts: readonly PartSpec[], opts: SimOption
       built.world.step();
       pinToPlane(built);
       stepCount += 1;
+      stillSteps = materialBodiesStill(built) ? stillSteps + 1 : 0;
       triggers.afterStep(stepCount);
       if (checkpoints.has(stepCount)) snapshots.set(stepCount, built.world.takeSnapshot());
     },
@@ -97,6 +106,7 @@ export function createSim(R: Rapier, parts: readonly PartSpec[], opts: SimOption
       built = buildWorld(R, parts);
       triggers = createTriggers(built);
       stepCount = 0;
+      stillSteps = 0;
       snapshots.clear();
     },
     get goalIds() {
@@ -130,7 +140,13 @@ export function createSim(R: Rapier, parts: readonly PartSpec[], opts: SimOption
       });
     },
     allDynamicSleeping() {
-      return built.bodies.every(({ body }) => !body.isDynamic() || body.isSleeping());
+      // Legacy bodies sleep in Rapier; material bodies never sleep, so they count as settled
+      // once they have all been nearly still for SETTLE_STEPS steps.
+      const legacyAsleep = built.bodies.every(
+        ({ spec, body }) => !body.isDynamic() || spec.mat !== undefined || body.isSleeping(),
+      );
+      const hasMaterial = built.bodies.some(({ spec, body }) => body.isDynamic() && spec.mat);
+      return legacyAsleep && (!hasMaterial || stillSteps >= SETTLE_STEPS);
     },
     dispose() {
       built.world.free();
@@ -197,4 +213,16 @@ function pinToPlane(built: BuiltWorld): void {
     const v = b.body.linvel();
     if (v.z !== 0) b.body.setLinvel({ x: v.x, y: v.y, z: 0 }, false);
   }
+}
+
+/** Every dynamic material body is nearly still (speed and spin under the settle limits). */
+function materialBodiesStill(built: BuiltWorld): boolean {
+  for (const b of built.bodies) {
+    if (!b.spec.mat || !b.body.isDynamic()) continue;
+    const v = b.body.linvel();
+    const w = b.body.angvel();
+    if (Math.sqrt(v.x * v.x + v.y * v.y) >= SETTLE_SPEED_MPS || Math.abs(w.z) >= SETTLE_SPIN_RADPS)
+      return false;
+  }
+  return true;
 }

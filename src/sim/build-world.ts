@@ -75,6 +75,9 @@ export function buildWorld(R: Rapier, parts: readonly PartSpec[]): BuiltWorld {
       // all three axes makes Rapier drop sliding friction, so blocks glided like ice and
       // balls slid instead of rolling (playtest 2026-11-30).
       desc.enabledRotations(false, false, true);
+      // No sleeping: Rapier froze slowly rolling balls short of where they would roll
+      // (playtest 2026-12-01). sim.ts decides when the run has settled instead.
+      desc.setCanSleep(false);
     }
     const mat = matId ? MATERIALS[matId] : null;
     if (dynamic && mat) desc.setLinearDamping(mat.linearDamping);
