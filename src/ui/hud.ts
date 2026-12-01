@@ -43,7 +43,7 @@ export function createHud(
   const mode = el.querySelector<HTMLElement>('.hud-mode')!;
   const hint = el.querySelector<HTMLElement>('.hud-hint')!;
   el.querySelector<HTMLElement>('.hud-level')!.textContent = levelName;
-  if (levels.length > 1) {
+  if (levels.length > 0) {
     // Level picker: plain #<id> links (main.ts reloads on hashchange). Never keep focus, so
     // Space stays "Run".
     const nav = document.createElement('nav');
@@ -53,7 +53,9 @@ export function createHud(
       // Query-style URLs (dev) use query links, since ?level beats the hash; hosted builds
       // only keep the hash.
       const target =
-        l.id === 'editor' || l.id === 'freestyle' ? l.id : `level=${encodeURIComponent(l.id)}`;
+        l.id === 'editor' || l.id === 'freestyle' || l.id === 'levels'
+          ? l.id
+          : `level=${encodeURIComponent(l.id)}`;
       a.href = location.search ? `?${target}` : `#${l.id}`;
       a.textContent = l.name;
       a.tabIndex = -1;

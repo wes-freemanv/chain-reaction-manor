@@ -5,3 +5,5 @@ docs/
 *.md
 package-lock.json
 src/sim/angle-table.ts
+# Level files keep the level builder's own one-part-per-line format (milestone 06).
+src/levels/**/*.level.json

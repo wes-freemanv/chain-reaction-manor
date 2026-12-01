@@ -1,0 +1,16 @@
+{
+  "id": "into-the-cup",
+  "name": "Into the cup",
+  "parts": [
+    {"id":1,"type":"static-box","x":0,"y":-50,"rot":0,"hw":3000,"hh":50,"mat":"wood"},
+    {"id":2,"type":"static-box","x":-2980,"y":1000,"rot":0,"hw":20,"hh":1000,"mat":"wood"},
+    {"id":3,"type":"static-box","x":2980,"y":1000,"rot":0,"hw":20,"hh":1000,"mat":"wood"},
+    {"id":4,"type":"static-box","x":-2250,"y":1600,"rot":355,"hw":700,"hh":15,"mat":"wood"},
+    {"id":5,"type":"ball","x":-2850,"y":1720,"rot":0,"r":40,"mat":"wood"},
+    {"id":6,"type":"cup","x":-200,"y":80,"rot":0,"mat":"wood"}
+  ],
+  "tray": [
+    {"kind":"plank","count":1},
+    {"kind":"funnel","count":1}
+  ]
+}

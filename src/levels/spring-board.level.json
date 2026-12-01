@@ -1,0 +1,17 @@
+{
+  "id": "spring-board",
+  "name": "Spring board",
+  "parts": [
+    {"id":1,"type":"static-box","x":0,"y":-50,"rot":0,"hw":3000,"hh":50,"mat":"wood"},
+    {"id":2,"type":"static-box","x":-2980,"y":1000,"rot":0,"hw":20,"hh":1000,"mat":"wood"},
+    {"id":3,"type":"static-box","x":2980,"y":1000,"rot":0,"hw":20,"hh":1000,"mat":"wood"},
+    {"id":4,"type":"static-box","x":-2300,"y":500,"rot":350,"hw":600,"hh":15,"mat":"wood"},
+    {"id":5,"type":"ball","x":-2800,"y":670,"rot":0,"r":40,"mat":"wood"},
+    {"id":6,"type":"static-box","x":200,"y":650,"rot":0,"hw":700,"hh":15,"mat":"wood"},
+    {"id":7,"type":"bell","x":700,"y":755,"rot":0,"mat":"steel"}
+  ],
+  "tray": [
+    {"kind":"bumper","count":1},
+    {"kind":"plank","count":2}
+  ]
+}

@@ -1,0 +1,16 @@
+{
+  "id": "bridge-the-gap",
+  "name": "Bridge the gap",
+  "parts": [
+    {"id":1,"type":"static-box","x":0,"y":-50,"rot":0,"hw":3000,"hh":50,"mat":"wood"},
+    {"id":2,"type":"static-box","x":-2980,"y":1000,"rot":0,"hw":20,"hh":1000,"mat":"wood"},
+    {"id":3,"type":"static-box","x":2980,"y":1000,"rot":0,"hw":20,"hh":1000,"mat":"wood"},
+    {"id":4,"type":"static-box","x":-1600,"y":1400,"rot":357,"hw":1300,"hh":15,"mat":"wood"},
+    {"id":5,"type":"ball","x":-2700,"y":1515,"rot":0,"r":40,"mat":"wood"},
+    {"id":6,"type":"static-box","x":1450,"y":1100,"rot":0,"hw":950,"hh":15,"mat":"wood"},
+    {"id":7,"type":"bell","x":2200,"y":1205,"rot":0,"mat":"steel"}
+  ],
+  "tray": [
+    {"kind":"plank","count":1}
+  ]
+}

@@ -12,8 +12,11 @@ const t = checker();
 const report = {};
 const page = await launchChrome();
 try {
-  // 1. Default level boots and renders.
+  // 1. The game opens on the level-select screen (milestone 09); a level boots and renders.
   await page.goto(base);
+  const select = await page.state();
+  t.eq(select.screen, 'select', 'the default route is the level-select screen');
+  await page.goto(`${base}?level=garage-test`);
   const boot = await page.state();
   report.boot = { mode: boot.mode, level: boot.level };
   t.eq(boot.mode, 'build', 'default level boots in build mode');

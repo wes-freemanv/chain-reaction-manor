@@ -1,0 +1,23 @@
+{
+  "id": "chain-reaction",
+  "name": "Chain reaction",
+  "parts": [
+    {"id":1,"type":"static-box","x":0,"y":-50,"rot":0,"hw":3000,"hh":50,"mat":"wood"},
+    {"id":2,"type":"static-box","x":-2980,"y":1000,"rot":0,"hw":20,"hh":1000,"mat":"wood"},
+    {"id":3,"type":"static-box","x":2980,"y":1000,"rot":0,"hw":20,"hh":1000,"mat":"wood"},
+    {"id":4,"type":"static-box","x":-2450,"y":1700,"rot":355,"hw":500,"hh":15,"mat":"wood"},
+    {"id":5,"type":"ball","x":-2850,"y":1790,"rot":0,"r":40,"mat":"steel"},
+    {"id":6,"type":"static-box","x":-1500,"y":5,"rot":0,"hw":1400,"hh":5,"mat":"felt"},
+    {"id":7,"type":"bell","x":700,"y":90,"rot":0,"mat":"steel"},
+    {"id":8,"type":"static-box","x":2450,"y":1500,"rot":5,"hw":450,"hh":15,"mat":"wood"},
+    {"id":9,"type":"ball","x":2100,"y":1560,"rot":0,"r":21,"mat":"golf"},
+    {"id":10,"type":"cup","x":1700,"y":80,"rot":0,"mat":"wood"}
+  ],
+  "tray": [
+    {"kind":"chute","count":1},
+    {"kind":"plank","count":2},
+    {"kind":"funnel","count":1},
+    {"kind":"domino","count":4},
+    {"kind":"bumper","count":1}
+  ]
+}

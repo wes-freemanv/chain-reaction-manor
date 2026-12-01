@@ -19,6 +19,9 @@ export interface Tray {
   shake(): void;
   /** Gamepad prompts hide the 1–9 key glyphs (the D-pad cycles the tray instead). */
   setPad(on: boolean): void;
+  /** Hidden while a run plays, so it never covers the camera's shots (milestone 09). */
+  setAway(on: boolean): void;
+  readonly away: boolean;
 }
 
 export function createTray(
@@ -62,6 +65,12 @@ export function createTray(
         mat.textContent = s.swappable ? `${MATERIALS[s.mat].label} ⇥` : MATERIALS[s.mat].label;
         mat.title = s.swappable ? 'Tab / right-click: swap material' : 'Fixed material';
       });
+    },
+    setAway(on) {
+      bar.classList.toggle('away', on);
+    },
+    get away() {
+      return bar.classList.contains('away');
     },
     setPad(on) {
       bar.classList.toggle('pad', on);
