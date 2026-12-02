@@ -2,7 +2,7 @@
 
 ## Status
 
-accepted
+superseded for rooms by [ADR-0003](0003-full-3d-rooms.md) (2026-12-01); still describes the 2.5D Garage tutorial boards
 
 ## Date
 
