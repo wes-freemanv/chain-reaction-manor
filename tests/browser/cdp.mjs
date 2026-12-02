@@ -25,6 +25,11 @@ const KEYS = {
   Comma: { key: ',', vk: 188 },
   Period: { key: '.', vk: 190 },
   KeyT: { key: 't', vk: 84 },
+  KeyF: { key: 'f', vk: 70 },
+  KeyZ: { key: 'z', vk: 90 },
+  KeyC: { key: 'c', vk: 67 },
+  PageUp: { key: 'PageUp', vk: 33 },
+  PageDown: { key: 'PageDown', vk: 34 },
   BracketRight: { key: ']', vk: 221 },
   Delete: { key: 'Delete', vk: 46 },
   ShiftLeft: { key: 'Shift', vk: 16 },
@@ -192,9 +197,9 @@ export async function launchChrome({ width = 1280, height = 720, chromePath } = 
       await page.mouseDown(x, y);
       await page.mouseUp(x, y);
     },
-    /** Board mm -> CSS px, via the game's dev hook. */
-    async boardToScreen(x, y) {
-      return evaluate(`window.boardToScreen(${x}, ${y})`);
+    /** Board mm -> CSS px, via the game's dev hook (rooms: x, height y, depth z). */
+    async boardToScreen(x, y, z = 0) {
+      return evaluate(`window.boardToScreen(${x}, ${y}, ${z})`);
     },
     async screenshot(path) {
       const shot = await send('Page.captureScreenshot', { format: 'png' });
