@@ -19,8 +19,9 @@ import {
 
 export type LocalShape =
   | { kind: 'circle'; x: number; y: number; r: number }
-  /** Box centred at (x, y), rotated `rot` degrees within the part's frame. */
-  | { kind: 'box'; x: number; y: number; hw: number; hh: number; rot: number };
+  /** Box centred at (x, y), rotated `rot` degrees within the part's frame. `hd` is its
+   * half-depth (absent = BOX_HALF_DEPTH_MM). */
+  | { kind: 'box'; x: number; y: number; hw: number; hh: number; rot: number; hd?: number };
 
 const box = (x: number, y: number, hw: number, hh: number, rot = 0): LocalShape => ({
   kind: 'box',
@@ -74,8 +75,10 @@ export function localShapes(p: PartSpec): LocalShape[] {
     case 'ball':
       return [{ kind: 'circle', x: 0, y: 0, r: p.r }];
     case 'box':
-    case 'static-box':
-      return [box(0, 0, p.hw, p.hh)];
+    case 'static-box': {
+      const shape = box(0, 0, p.hw, p.hh);
+      return [p.hd === undefined ? shape : ({ ...shape, hd: p.hd } as LocalShape)];
+    }
     case 'bumper':
       return [box(0, 0, BUMPER_HALF_MM.hw, BUMPER_HALF_MM.hh)];
     case 'bell':

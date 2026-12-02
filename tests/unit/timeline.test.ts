@@ -18,6 +18,7 @@ const body = (id: number, x: number): BodyState => ({
   qw: 0.99,
   vx: 2,
   vy: -1,
+  vz: 0,
 });
 
 test('records frames exactly', () => {

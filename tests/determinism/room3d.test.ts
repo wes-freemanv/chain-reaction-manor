@@ -7,7 +7,7 @@ import { createSim } from '../../src/sim/sim.ts';
 import type { PartSpec } from '../../src/sim/parts.ts';
 import { PART_KINDS } from '../../src/sim/catalog.ts';
 import { checkpointHashes } from '../../src/sim/hash.ts';
-import { TABLETOP } from '../../src/sim/fixtures/tabletop.ts';
+import { ROOM_TEST_BOUNDS, TABLETOP } from '../../src/sim/fixtures/tabletop.ts';
 import { CHECKPOINTS, runTo } from '../helpers/fixture.ts';
 
 const R = await initRapier();
@@ -68,7 +68,11 @@ test('3D: a domino row running along depth topples to the end', () => {
 });
 
 async function tabletopHashes() {
-  const sim = createSim(R, TABLETOP, { space: '3d', checkpoints: CHECKPOINTS });
+  const sim = createSim(R, TABLETOP, {
+    space: '3d',
+    room: ROOM_TEST_BOUNDS,
+    checkpoints: CHECKPOINTS,
+  });
   runTo(sim, 1200);
   const h = await checkpointHashes(sim);
   sim.dispose();

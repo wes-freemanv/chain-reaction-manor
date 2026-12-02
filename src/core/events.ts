@@ -8,7 +8,9 @@ export type RefusalReason =
   | 'locked'
   | 'nothingSelected'
   | 'fixedMaterial'
-  | 'notResizable';
+  | 'notResizable'
+  /** Lift and tilt only exist in 3D rooms (milestone 12). */
+  | 'notInRoom';
 
 export type GameEvents = {
   modeChanged: { mode: 'build' | 'run'; sub: RunSub | null };

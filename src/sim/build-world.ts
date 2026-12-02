@@ -2,7 +2,7 @@
 // parts are created in ID order, all inputs are integers converted with exact division, and
 // rotations come from the precomputed angle table.
 import type { Rapier } from './physics.ts';
-import { angleEntry } from './angles.ts';
+import { angleEntry, partRotation } from './angles.ts';
 import { isDynamicType, sortParts, type PartSpec } from './parts.ts';
 import { MATERIALS, type MaterialId } from './materials.ts';
 import { chuteSurface, localShapes } from './shapes.ts';
@@ -52,7 +52,29 @@ const DEFAULT_MATERIAL: Partial<Record<PartSpec['type'], MaterialId>> = {
   cup: 'wood',
 };
 
-export function buildWorld(R: Rapier, parts: readonly PartSpec[]): BuiltWorld {
+/** '2.5d': the Garage's board plane (milestone 01). '3d': rooms (milestone 12, ADR-0003). */
+export type Space = '2.5d' | '3d';
+
+/** A room's walls (milestone 12), mm: x and z limits and the wall height. Part centres must
+ * stay inside; the sim adds four wall colliders on these lines. */
+export interface RoomBounds {
+  minX: number;
+  maxX: number;
+  minZ: number;
+  maxZ: number;
+  maxY: number;
+}
+
+/** Wall slab thickness outside the room bounds, mm. */
+const WALL_HALF_MM = 50;
+
+export function buildWorld(
+  R: Rapier,
+  parts: readonly PartSpec[],
+  space: Space = '2.5d',
+  room?: RoomBounds,
+  opts: { allFixed?: boolean } = {},
+): BuiltWorld {
   const world = new R.World({ x: 0, y: GRAVITY_Y, z: 0 });
   world.timestep = SIM_DT;
 
@@ -60,13 +82,16 @@ export function buildWorld(R: Rapier, parts: readonly PartSpec[]): BuiltWorld {
   const rollingByCollider = new Map<number, number>();
   const partByCollider = new Map<number, BuiltBody>();
   for (const spec of sortParts(parts)) {
-    const dynamic = isDynamicType(spec.type);
-    const { qz, qw } = angleEntry(spec.rot);
+    // allFixed: placement queries (milestone 12) need every part, but nothing may move.
+    const dynamic = isDynamicType(spec.type) && !opts.allFixed;
     const desc = (dynamic ? R.RigidBodyDesc.dynamic() : R.RigidBodyDesc.fixed())
-      .setTranslation(m(spec.x), m(spec.y), 0)
-      .setRotation({ x: 0, y: 0, z: qz, w: qw });
+      .setTranslation(m(spec.x), m(spec.y), m(spec.z ?? 0))
+      .setRotation(partRotation(spec.yaw ?? 0, spec.rot));
     const matId = spec.mat ?? DEFAULT_MATERIAL[spec.type];
-    if (dynamic && !matId) {
+    if (dynamic && space === '3d') {
+      // Rooms: free in every direction. No sleeping; sim.ts decides when the run settled.
+      desc.setCanSleep(false);
+    } else if (dynamic && !matId) {
       // Milestone 01 plane lock (golden fixture): move in X/Y only, rotate about Z only.
       // Rapier drops sliding friction when Z translation and X/Y rotation are all locked.
       desc.enabledTranslations(true, true, false).enabledRotations(false, false, true);
@@ -93,7 +118,7 @@ export function buildWorld(R: Rapier, parts: readonly PartSpec[]): BuiltWorld {
           ? chuteMesh(R)
           : shape.kind === 'circle'
             ? R.ColliderDesc.ball(m(shape.r))
-            : R.ColliderDesc.cuboid(m(shape.hw), m(shape.hh), m(BOX_HALF_DEPTH_MM));
+            : R.ColliderDesc.cuboid(m(shape.hw), m(shape.hh), m(shape.hd ?? BOX_HALF_DEPTH_MM));
       // Offsets only for compound parts; single shapes at the origin keep the milestone 01
       // collider setup exactly (golden hash).
       if (shape && (shape.x !== 0 || shape.y !== 0)) cd.setTranslation(m(shape.x), m(shape.y), 0);
@@ -134,7 +159,35 @@ export function buildWorld(R: Rapier, parts: readonly PartSpec[]): BuiltWorld {
     for (const c of colliders) partByCollider.set(c.handle, built);
     bodies.push(built);
   }
+  if (room) addWalls(R, world, room, rollingByCollider);
   return { world, bodies, rollingByCollider, partByCollider };
+}
+
+/** Four wood walls just outside the room bounds, after every part (IDs are unaffected). */
+function addWalls(R: Rapier, world: World, b: RoomBounds, rolling: Map<number, number>): void {
+  const body = world.createRigidBody(R.RigidBodyDesc.fixed());
+  const h = b.maxY / 2;
+  const w = WALL_HALF_MM;
+  const cx = (b.minX + b.maxX) / 2;
+  const cz = (b.minZ + b.maxZ) / 2;
+  const hx = (b.maxX - b.minX) / 2 + 2 * w;
+  const hz = (b.maxZ - b.minZ) / 2 + 2 * w;
+  const slabs: [number, number, number, number][] = [
+    [cx, b.minZ - w, hx, w], // back
+    [cx, b.maxZ + w, hx, w], // front
+    [b.minX - w, cz, w, hz], // left
+    [b.maxX + w, cz, w, hz], // right
+  ];
+  const wood = MATERIALS.wood;
+  for (const [x, z, sx, sz] of slabs) {
+    const cd = R.ColliderDesc.cuboid(m(sx), m(h), m(sz))
+      .setTranslation(m(x), m(h), m(z))
+      .setFriction(wood.friction)
+      .setRestitution(wood.restitution)
+      .setFrictionCombineRule(R.CoefficientCombineRule.Multiply)
+      .setRestitutionCombineRule(R.CoefficientCombineRule.Multiply);
+    rolling.set(world.createCollider(cd, body).handle, wood.rolling);
+  }
 }
 
 /** The chute's running surface as a strip of triangles across the board depth, local metres. */

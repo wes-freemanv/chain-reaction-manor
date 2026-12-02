@@ -2,7 +2,7 @@
 // Reset = rebuild from the part list (tech.md rule 5), never a physics-state restore.
 import type { Rapier } from './physics.ts';
 import type { PartSpec, PartType } from './parts.ts';
-import { buildWorld, type BuiltWorld } from './build-world.ts';
+import { buildWorld, type BuiltWorld, type RoomBounds, type Space } from './build-world.ts';
 import {
   createTriggers,
   touching,
@@ -36,14 +36,19 @@ export interface BodyState {
   qy: number;
   qz: number;
   qw: number;
-  /** Linear velocity on the board plane, m/s (for the follow camera). */
+  /** Linear velocity, m/s (for the camera director). */
   vx: number;
   vy: number;
+  vz: number;
 }
 
 export interface SimOptions {
   /** Step counts at which to capture world.takeSnapshot() for hashing. */
   checkpoints?: readonly number[];
+  /** '3d' for rooms (milestone 12): bodies move on every axis. Default: the 2.5D board. */
+  space?: Space;
+  /** Room walls (3D levels): four wall colliders on the room bounds. */
+  room?: RoomBounds;
 }
 
 export interface Sim {
@@ -73,7 +78,8 @@ export interface Sim {
 export function createSim(R: Rapier, parts: readonly PartSpec[], opts: SimOptions = {}): Sim {
   const checkpoints = new Set(opts.checkpoints ?? []);
   const snapshots = new Map<number, Uint8Array>();
-  let built: BuiltWorld = buildWorld(R, parts);
+  const space = opts.space ?? '2.5d';
+  let built: BuiltWorld = buildWorld(R, parts, space, opts.room);
   let triggers: Triggers = createTriggers(built);
   let spectacle = createSpectacle(built);
   let stepCount = 0;
@@ -89,9 +95,9 @@ export function createSim(R: Rapier, parts: readonly PartSpec[], opts: SimOption
       applyRollingResistance(built);
       applyAirDrag(built);
       built.world.step();
-      pinToPlane(built);
+      if (space === '2.5d') pinToPlane(built);
       stepCount += 1;
-      stillSteps = materialBodiesStill(built) ? stillSteps + 1 : 0;
+      stillSteps = bodiesStill(built, space) ? stillSteps + 1 : 0;
       triggers.afterStep(stepCount);
       spectacle.afterStep();
       if (checkpoints.has(stepCount)) snapshots.set(stepCount, built.world.takeSnapshot());
@@ -109,7 +115,7 @@ export function createSim(R: Rapier, parts: readonly PartSpec[], opts: SimOption
     },
     rebuild() {
       built.world.free();
-      built = buildWorld(R, parts);
+      built = buildWorld(R, parts, space, opts.room);
       triggers = createTriggers(built);
       spectacle = createSpectacle(built);
       stepCount = 0;
@@ -146,6 +152,7 @@ export function createSim(R: Rapier, parts: readonly PartSpec[], opts: SimOption
           qw: q.w,
           vx: v.x,
           vy: v.y,
+          vz: v.z,
         };
       });
     },
@@ -156,6 +163,7 @@ export function createSim(R: Rapier, parts: readonly PartSpec[], opts: SimOption
         ({ spec, body }) => !body.isDynamic() || spec.mat !== undefined || body.isSleeping(),
       );
       const hasMaterial = built.bodies.some(({ spec, body }) => body.isDynamic() && spec.mat);
+      if (space === '3d') return stillSteps >= SETTLE_STEPS; // rooms: every body never sleeps
       return legacyAsleep && (!hasMaterial || stillSteps >= SETTLE_STEPS);
     },
     dispose() {
@@ -184,7 +192,7 @@ function applyRollingResistance(built: BuiltWorld): void {
     });
     if (k <= 0) continue;
     const v = b.body.linvel();
-    const speed = Math.sqrt(v.x * v.x + v.y * v.y);
+    const speed = Math.sqrt(v.x * v.x + v.y * v.y + v.z * v.z); // v.z = 0 on the 2.5D board
     if (speed === 0) continue;
     const f = Math.max(0, 1 - (k * G * SIM_DT) / speed);
     const w = b.body.angvel();
@@ -204,7 +212,7 @@ function applyAirDrag(built: BuiltWorld): void {
     const c = b.spec.mat ? MATERIALS[b.spec.mat].airDrag : 0;
     if (c <= 0 || !b.body.isDynamic() || b.body.isSleeping()) continue;
     const v = b.body.linvel();
-    const speed = Math.sqrt(v.x * v.x + v.y * v.y);
+    const speed = Math.sqrt(v.x * v.x + v.y * v.y + v.z * v.z);
     const f = Math.max(0, 1 - c * speed * SIM_DT);
     b.body.setLinvel({ x: v.x * f, y: v.y * f, z: v.z * f }, false);
   }
@@ -225,13 +233,17 @@ function pinToPlane(built: BuiltWorld): void {
   }
 }
 
-/** Every dynamic material body is nearly still (speed and spin under the settle limits). */
-function materialBodiesStill(built: BuiltWorld): boolean {
+/** Every dynamic material body (in rooms: every dynamic body) is nearly still. */
+function bodiesStill(built: BuiltWorld, space: Space): boolean {
   for (const b of built.bodies) {
-    if (!b.spec.mat || !b.body.isDynamic()) continue;
+    if ((!b.spec.mat && space !== '3d') || !b.body.isDynamic()) continue;
     const v = b.body.linvel();
     const w = b.body.angvel();
-    if (Math.sqrt(v.x * v.x + v.y * v.y) >= SETTLE_SPEED_MPS || Math.abs(w.z) >= SETTLE_SPIN_RADPS)
+    const spin = space === '3d' ? Math.sqrt(w.x * w.x + w.y * w.y + w.z * w.z) : Math.abs(w.z);
+    if (
+      Math.sqrt(v.x * v.x + v.y * v.y + v.z * v.z) >= SETTLE_SPEED_MPS ||
+      spin >= SETTLE_SPIN_RADPS
+    )
       return false;
   }
   return true;

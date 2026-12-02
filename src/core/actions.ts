@@ -3,7 +3,8 @@
 
 export type Action =
   /** Cursor position on the board plane, in mm (float; snapping happens in the build state). */
-  | { type: 'cursorMove'; x: number; y: number }
+  /** Rooms (milestone 12): (x, z) is the floor-plan point, y the surface height there. */
+  | { type: 'cursorMove'; x: number; y: number; z?: number }
   /** Pick tray slot (0-based; key 1 = slot 0). */
   | { type: 'pick'; slot: number }
   /** Primary press: place the held part, or grab the part under the cursor. */
@@ -14,6 +15,9 @@ export type Action =
   | { type: 'cancel' }
   | { type: 'rotateCoarse'; dir: 1 | -1 }
   | { type: 'rotateFine'; dir: 1 | -1 }
+  /** Rooms: tilt the part (Z / C) and lift the part in hand (PageUp / PageDown). */
+  | { type: 'tilt'; dir: 1 | -1 }
+  | { type: 'lift'; dir: 1 | -1 }
   /** Shift held = free placement (snap off). */
   | { type: 'toggleSnap'; held: boolean }
   /** Tab / Shift+Tab / right-click: cycle the held or selected part's material. */

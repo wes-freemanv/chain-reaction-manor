@@ -15,6 +15,7 @@ import {
 } from '../sim/constants.ts';
 import { BuildState, type EditResult } from './build-state.ts';
 import { createTimeline, type Timeline } from './timeline.ts';
+import { createSpaceQuery } from './space-query.ts';
 
 /** Slow motion plays the run at this fraction of real time (milestone 11). */
 const SLOWMO_SPEED = 0.25;
@@ -59,13 +60,16 @@ export class Game {
     this.bus = bus;
     this.opts = opts;
     this.build = new BuildState(level);
+    // Rooms (milestone 12): 3D placement asks a static Rapier world of the build.
+    if (level.space === '3d' && level.room)
+      this.build.query = createSpaceQuery(R, level.room, () => this.build.allParts());
   }
 
   /** Applies one action. Returns false when it was refused or not applicable. */
   dispatch(action: Action): boolean {
     switch (action.type) {
       case 'cursorMove':
-        this.build.cursorMove(action.x, action.y);
+        this.build.cursorMove(action.x, action.y, action.z);
         return true;
       case 'toggleSnap':
         this.build.setSnap(action.held);
@@ -115,6 +119,12 @@ export class Game {
       case 'rotateFine':
         result = b.rotate(action.dir * ROTATE_FINE_DEG);
         break;
+      case 'tilt':
+        result = b.tilt(action.dir * ROTATE_COARSE_DEG);
+        break;
+      case 'lift':
+        result = b.lift(action.dir);
+        break;
     }
     if (result.ok) {
       this.bus.emit('buildChanged', {});
@@ -122,6 +132,7 @@ export class Game {
     }
     if (
       result.reason !== 'nothingSelected' &&
+      result.reason !== 'notInRoom' &&
       !(result.reason === 'notResizable' && !this.level.editor)
     )
       this.bus.emit('placementRefused', { reason: result.reason });
@@ -210,6 +221,7 @@ export class Game {
       this.build.cancel();
       this.sim = createSim(this.R, this.build.allParts(), {
         checkpoints: this.opts.checkpoints ?? DEFAULT_CHECKPOINTS,
+        ...(this.level.space === '3d' ? { space: '3d' as const, room: this.level.room } : {}),
       });
       this.ended = null;
       this.firedGoals.clear();

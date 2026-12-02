@@ -6,6 +6,7 @@ import type { Rapier } from './physics.ts';
 import type { PartSpec } from './parts.ts';
 import { isDynamicType } from './parts.ts';
 import { createSim } from './sim.ts';
+import type { Space } from './build-world.ts';
 import { createPrng, type Prng } from './prng.ts';
 import { MATERIALS } from './materials.ts';
 import {
@@ -33,8 +34,12 @@ export function levelSeed(id: string): number {
 }
 
 /** Does this machine fire every goal (headless, from rest)? */
-export function machineWorks(R: Rapier, parts: readonly PartSpec[]): boolean {
-  const sim = createSim(R, parts);
+export function machineWorks(
+  R: Rapier,
+  parts: readonly PartSpec[],
+  space: Space = '2.5d',
+): boolean {
+  const sim = createSim(R, parts, { space });
   const goals = sim.goalIds.length;
   const fired = new Set<number>();
   for (let i = 0; i < ROBUSTNESS_MAX_STEPS && fired.size < goals; i++) {
@@ -75,16 +80,17 @@ export function checkRobustness(
   playerParts: readonly PartSpec[],
   seed: number,
   runs = ROBUSTNESS_RUNS,
+  space: Space = '2.5d',
 ): RobustnessResult {
   const all = [...levelParts, ...playerParts];
-  const baseline = machineWorks(R, all);
+  const baseline = machineWorks(R, all, space);
   let passed = 0;
   for (let i = 0; i < runs; i++) {
     const p = createPrng((seed + Math.imul(i + 1, 0x9e3779b1)) | 0);
     const nudged = all.map((s) =>
       isDynamicType(s.type) || s.id >= PLAYER_ID_START ? nudge(s, p) : s,
     );
-    if (machineWorks(R, nudged)) passed += 1;
+    if (machineWorks(R, nudged, space)) passed += 1;
   }
   return { baseline, passed, runs, sealed: baseline && passed === runs };
 }
