@@ -39,10 +39,9 @@ Like-on-like targets below. Mixed pairs combine multiplicatively from per-materi
 
 - **The manor as full 3D rooms** ([ADR-0003](architectural-decisions/0003-full-3d-rooms.md), user 2026-12-01): after the 2.5D Garage tutorial, each room is a full 3D physics space (width, height and depth, plus time through the run timeline).
   - Building starts from a top-down view that moves to focus areas.
-  - Each room has its own multi-step goal (the user's example: cook an omelet for breakfast).
-  - Each room unlocks new materials, new parts and, in a later room, Vehicles, but only items that work well and are fun.
-  - The first room is a simpler one that proves 3D building. The Kitchen comes after.
-- **Vehicles and tracks:** unlockable 1:64-scale toy race cars, called **Vehicles** in game. Original designs, powered only by gravity, running on snap-together tracks (straights, curves, loops, jumps) and able to hand off between boards.
+  - Each room has its own multi-step goal.
+  - Each room unlocks new materials and parts, but only items that work well and are fun.
+  - The first room is a simple one that proves 3D building.
 - **Level builder** (dev tool first, [milestone 06](milestones/06-dev-level-builder.md)): we author levels in game and export level files to co-edit.
 - **Freestyle mode:** players build their own devices with every unlocked part, reusing the level builder.
 
@@ -126,6 +125,10 @@ Placed parts ease into position with small spring animations. The cursor and sel
 
 - **Short term (per session):** solve 3–6 levels and chase an Elegance or Spectacle medal on a favorite.
 - **Long term:** earn Works on every Garage level and bring the room fully back to life, then collect all medals and Robustness seals. Share clever or ridiculous machines via replay codes.
+
+## Add-ons after the core gameplay is complete (user 2026-12-02)
+
+- **Vehicles and tracks** (deferred 2026-12-02): unlockable 1:64-scale toy race cars, called **Vehicles** in game. Original designs, powered only by gravity, running on snap-together tracks (straights, curves, loops, jumps) and able to hand off between boards.
 
 ## Anti-goals
 

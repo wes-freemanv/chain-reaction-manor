@@ -10,7 +10,7 @@ accepted (supersedes [ADR-0002](0002-3d-room-of-2-5d-boards.md) for rooms)
 
 ## Context
 
-The Garage's six 2.5D levels now work as the game's tutorial. The user wants "actual level building" next: the game broken into **rooms** with a 3D layout plus time (width, height, depth, and the run timeline). While building, the view starts from above and can be moved to areas of focus. Each room has its own goal (the user's example: cook an omelet for breakfast). ADR-0002 kept every machine on flat 2.5D boards inside a 3D room. Asked directly on 2026-12-01, the user chose **full 3D physics for rooms**, keeping the Garage as the 2.5D tutorial.
+The Garage's six 2.5D levels now work as the game's tutorial. The user wants "actual level building" next: the game broken into **rooms** with a 3D layout plus time (width, height, depth, and the run timeline). While building, the view starts from above and can be moved to areas of focus. Each room has its own goal. ADR-0002 kept every machine on flat 2.5D boards inside a 3D room. Asked directly on 2026-12-01, the user chose **full 3D physics for rooms**, keeping the Garage as the 2.5D tutorial.
 
 ## Decision
 
@@ -34,7 +34,7 @@ The Garage's six 2.5D levels now work as the game's tutorial. The user wants "ac
 
 - 3D build UX is the biggest risk. It is handled with the top-down camera, focus areas and surface snap, and each needs playtests.
 - 3D determinism needs its own golden fixture and cross-browser check.
-- Goals with state (heat, cooking, cracking) need new deterministic trigger rules. Their design is deferred to a level-builder session with the user.
+- Goals that change state need new deterministic trigger rules, designed per room.
 
 ## Alternatives considered
 

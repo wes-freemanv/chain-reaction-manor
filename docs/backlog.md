@@ -77,14 +77,15 @@ All entries below come from the original design brief (2026-11-29) and were defe
 - [ ] Vehicles and tracks: unlockable 1:64 toy race cars, named "Vehicle" in game (no trademarked names), moved by gravity only, on snap-together tracks (straight, curve, loop, jump, launcher ramp), able to cross boards through handoff portals.
   - Source: user 2026-11-30 ("unlockable hotwheels sized race cars (only controlled by gravity) and tracks later in the game") · Size: L · Value: L
   - Notes: a compound rigid body (chassis + 4 wheel colliders, low rolling resistance). Depends on milestone 04 materials.
-  - Update 2026-12-01: Vehicles are a later room's unlock (Rooms section). A 2.5D prototype was paused when the user redirected to rooms. Its design notes: one rigid body with frictionless wheels plus rolling resistance; loops use contact-filter hooks so the return half doesn't block the entry. Full 3D removes the loop problem, since a loop's return can sit offset in depth.
+  - Update 2026-12-02: deferred as an add-on until the core gameplay is complete, at the user's request; no longer a room unlock.
+  - Update 2026-12-01: Vehicles were briefly planned as a later room's unlock. A 2.5D prototype was paused when the user redirected to rooms. Its design notes: one rigid body with frictionless wheels plus rolling resistance; loops use contact-filter hooks so the return half doesn't block the entry. Full 3D removes the loop problem, since a loop's return can sit offset in depth.
 - [ ] ~~Multi-board 3D garage room: the Garage rendered as a full 3D room made of several 2.5D boards, with a camera flythrough between them and deterministic handoff portals.~~
   - Source: user 2026-11-30 ("eventually build into a whole 3D room") · Size: L · Value: L · Notes: ADR-0002.
   - Rejected 2026-12-01: superseded by full 3D rooms (ADR-0003), the user's choice.
 
 ### Rooms (user 2026-12-01: "break the gameplay into rooms", ADR-0003)
 
-The Garage's 2.5D levels are the tutorial. After it, the manor is a series of full 3D rooms, each with its own goal and unlocks. Planned order: the framework pieces first, then a simple first room, then the Kitchen.
+The Garage's 2.5D levels are the tutorial. After it, the manor is a series of full 3D rooms, each with its own goal and unlocks. Planned order: the framework pieces first, then a simple first room. Add-ons (Vehicles, themed showpiece rooms) wait until the core gameplay is complete (user 2026-12-02).
 
 - [ ] 3D room framework: full 3D physics (`dims: 3` levels), a deterministic 3D golden fixture, and the timeline and director camera working in 3D.
   - Source: user 2026-12-01 ("3 Dimensional layout … width, height, and depth" + time) · Size: L · Value: L
@@ -92,12 +93,14 @@ The Garage's 2.5D levels are the tutorial. After it, the manor is a series of fu
   - Source: user 2026-12-01 ("while building the view starts from above, and can be adjusted to areas of focus") · Size: M · Value: L
 - [ ] Multi-step room goals: a recipe-card checklist of goal steps, each a deterministic trigger, all ticked for Works.
   - Source: user 2026-12-01 ("each room should have its own goal") · Size: M · Value: L
-- [ ] First room, simpler than the Kitchen: proves 3D building with a simple everyday goal. The room is picked in its milestone planning.
+- [ ] First room: proves 3D building with a simple everyday goal. The room is picked in its milestone planning.
   - Source: user 2026-12-01 (chose "simpler first room") · Size: M · Value: L
-- [ ] Kitchen room, "Breakfast": cook an omelet. Turn on the stove eye, add butter, sauté peppers and onions, crack a few eggs, flip the omelet, and get it onto a plate.
+- [ ] ~~Kitchen room, "Breakfast": cook an omelet. Turn on the stove eye, add butter, sauté peppers and onions, crack a few eggs, flip the omelet, and get it onto a plate.~~
   - Source: user 2026-12-01 · Size: L · Value: L
   - Notes: needs state-change rules (heat, melting, cracking, cooking, flipping). The user wants to design these together in a level-builder session: "let's discuss this later with the level builder". Toy-like state changes were suggested over fluid simulation.
-- [ ] Room unlocks: completing a room unlocks new materials (e.g. cast iron, glass, ceramic, silicone for the Kitchen), new parts (e.g. spatula lever, ladle, toaster launcher) and, in a later room, Vehicles and tracks. Each unlock goes into later rooms and Freestyle.
+  - Rejected 2026-12-02: withdrawn by the user ("you can undo what I said about the omelette … we can always come back to add-ons after the gameplay is complete").
+
+- [ ] Room unlocks: completing a room unlocks new materials and new parts for later rooms and Freestyle. (Vehicles were removed from this item on 2026-12-02 and are now an add-on.)
   - Source: user 2026-12-01 ("yes to all three … as long as it's functioning and workable and/or fun. Don't add unnecessary items") · Size: M · Value: L
   - Notes: every unlock must earn its place in a playtest; nothing filler.
 - [ ] Make it a lot more fun: overall fun pass driven by playtests (tracked through the playtest ACs of milestones 04 and 05, then `/design-game`).
