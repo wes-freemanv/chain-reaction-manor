@@ -145,6 +145,11 @@ async function boot() {
       [
         { route: 'freestyle', name: 'Freestyle', note: 'Build anything, save and share it' },
         {
+          route: { level: 'room-test' },
+          name: '3D room preview',
+          note: 'Build from above on a table: steer the shelf ball into the bell',
+        },
+        {
           route: { level: 'material-lab' },
           name: 'Material lab',
           note: 'Ice, wood and felt side by side',
