@@ -66,6 +66,10 @@ All entries below come from the original design brief (2026-11-29) and were defe
 - [x] Sandbox mode with every unlocked part. → milestone 07-freestyle.md (Freestyle mode, reuses the level builder).
   - Source: design brief; user 2026-11-30 ("a freestyle option for players to create their own devices") · Size: M · Value: L
 
+- [ ] Gamepad orbit in rooms — orbit the room camera from the pad (right stick with a modifier); keyboard and mouse only in milestone 12.
+  - Source: milestone 12 scope (2026-12-02) · Size: S · Value: S
+- [ ] 3D-ready parts for rooms — cup front/back walls, side rails on chutes, and a thin wall/guide part (planks can only tilt about one axis, so they can't stand as walls).
+  - Source: milestone 12 (2026-12-02) · Size: M · Value: M
 - [ ] Undo / redo in build mode — Ctrl+Z / Ctrl+Y (gameplan controls table), not bound on gamepad in v1.
   - Source: milestone planning 2026-11-29 (deferred out of milestone 02) · Size: S · Value: M
 - [ ] Remappable bindings + Steam Input support.
@@ -87,9 +91,9 @@ All entries below come from the original design brief (2026-11-29) and were defe
 
 The Garage's 2.5D levels are the tutorial. After it, the manor is a series of full 3D rooms, each with its own goal and unlocks. Planned order: the framework pieces first, then a simple first room. Add-ons (Vehicles, themed showpiece rooms) wait until the core gameplay is complete (user 2026-12-02).
 
-- [ ] 3D room framework: full 3D physics (`dims: 3` levels), a deterministic 3D golden fixture, and the timeline and director camera working in 3D.
+- [x] 3D room framework: full 3D physics (`dims: 3` levels), a deterministic 3D golden fixture, and the timeline and director camera working in 3D. → milestone 12-3d-room-framework.md
   - Source: user 2026-12-01 ("3 Dimensional layout … width, height, and depth" + time) · Size: L · Value: L
-- [ ] Top-down build camera with focus areas: building starts from above; jump between named focus areas; limited tilt and zoom; 3D surface snap so depth comes from the surface under the cursor; yaw rotation first.
+- [x] Top-down build camera with focus areas: building starts from above; jump between named focus areas; limited tilt and zoom; 3D surface snap so depth comes from the surface under the cursor; yaw rotation first. → milestone 12-3d-room-framework.md
   - Source: user 2026-12-01 ("while building the view starts from above, and can be adjusted to areas of focus") · Size: M · Value: L
 - [ ] Multi-step room goals: a recipe-card checklist of goal steps, each a deterministic trigger, all ticked for Works.
   - Source: user 2026-12-01 ("each room should have its own goal") · Size: M · Value: L

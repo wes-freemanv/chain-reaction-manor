@@ -153,6 +153,9 @@ export const RUN_ARMING_TICKS = 48;
 export const RUN_TIME_CAP_STEPS = 60 * SIM_HZ;
 /** Player part IDs start here; level parts use 1..999. */
 export const PLAYER_ID_START = 1000;
+/** Rooms (milestone 12): one Z / C tilt step, degrees. 15° made every ramp too steep to
+ * steer a ball onto the test room's bell; working ramps there tilt 5–10°. */
+export const TILT_STEP_DEG = 5;
 
 // ---- Milestone 05: fun parts and goals ------------------------------------------------------
 

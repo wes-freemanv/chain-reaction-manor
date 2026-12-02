@@ -1,0 +1,9 @@
+{
+  "fixture": "tabletop",
+  "rapier": "0.21.0",
+  "hashes": {
+    "120": "65b50d72bff67fd0a1e2f404580fdff441a5706676d23ccb9e1f281af01f48f2",
+    "600": "a242079d3104bb329f4a2a2ba03b522a45b0f873f569904e1f74e833164575e2",
+    "1200": "aee27082fa76545f91aca8775c6c4f1574ea9b359f028c23c3d143f36200963c"
+  }
+}

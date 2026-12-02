@@ -17,8 +17,13 @@ interface PartBase {
   /** Centre position on the board plane, mm. */
   x: number;
   y: number;
-  /** Rotation about +Z, integer degrees. */
+  /** Rotation about +Z, integer degrees. In 3D rooms (milestone 12) this is the tilt about
+   * the part's own Z axis, applied after `yaw`. */
   rot: number;
+  /** Depth position, mm (3D rooms, milestone 12). Absent = 0, the 2.5D board plane. */
+  z?: number;
+  /** Turn about the vertical +Y axis, integer degrees (3D rooms). Absent = 0. */
+  yaw?: number;
   /** Material (milestone 04). Absent = milestone 01 primitive tuning (golden fixture). */
   mat?: MaterialId;
   /** Density override, integer kg/m³ (dynamic parts with a material). Absent = the
@@ -37,6 +42,8 @@ export interface BoxSpec extends PartBase {
   /** Half-width and half-height, mm. */
   hw: number;
   hh: number;
+  /** Half-depth, mm (3D rooms: tables, floors). Absent = BOX_HALF_DEPTH_MM. */
+  hd?: number;
 }
 
 export interface FixedShapeSpec extends PartBase {
@@ -62,6 +69,10 @@ export function sortParts(parts: readonly PartSpec[]): PartSpec[] {
           ? [p.id, p.x, p.y, p.rot, p.hw, p.hh]
           : [p.id, p.x, p.y, p.rot];
     if (p.density !== undefined) ints.push(p.density);
+    for (const k of ['z', 'yaw', 'hd'] as const) {
+      const v = (p as unknown as Record<string, unknown>)[k];
+      if (v !== undefined) ints.push(v as number);
+    }
     if (!ints.every(Number.isInteger)) throw new Error(`part ${p.id} has non-integer fields`);
     if (p.mat !== undefined && !isMaterialId(p.mat))
       throw new Error(`part ${p.id} has unknown material ${String(p.mat)}`);

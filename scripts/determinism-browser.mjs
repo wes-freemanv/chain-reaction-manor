@@ -29,6 +29,9 @@ const binary =
 
 const PROFILE_ROOT = join(homedir(), '.cache/crm-browser-profiles');
 mkdirSync(PROFILE_ROOT, { recursive: true });
+const tabletopGolden = JSON.parse(
+  readFileSync(new URL('../tests/golden/tabletop.json', import.meta.url), 'utf8'),
+);
 const golden = JSON.parse(
   readFileSync(new URL('../tests/golden/domino-run.json', import.meta.url), 'utf8'),
 );
@@ -203,6 +206,11 @@ try {
   for (const [step, hash] of Object.entries(golden.hashes)) {
     if (result.hashes[step] !== hash)
       mismatches.push(`step ${step}: ${result.hashes[step]} != golden ${hash}`);
+  }
+  // The 3D room fixture (milestone 12).
+  for (const [step, hash] of Object.entries(tabletopGolden.hashes)) {
+    if (result.tabletop?.[step] !== hash)
+      mismatches.push(`3D step ${step}: ${result.tabletop?.[step]} != golden ${hash}`);
   }
 } catch (e) {
   errors.push(String(e.message ?? e));

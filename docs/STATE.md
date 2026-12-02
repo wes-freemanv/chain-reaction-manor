@@ -10,6 +10,7 @@
 
 ## Current milestone
 
+- [12 — 3D room framework](milestones/12-3d-room-framework.md): **in-progress** (branch `m12-3d-rooms`, PR open). All automated ACs pass; waiting on the user playtest (`?level=room-test`). Rooms plan: [ADR-0003](architectural-decisions/0003-full-3d-rooms.md).
 - [11 — Run timeline](milestones/11-run-timeline.md): **done** (playtest passed 2026-12-01). Merged (PR 11).
 - [10 — Medals](milestones/10-medals.md): **done** (playtest passed 2026-12-01). Merged (PR 10).
 - [09 — Garage levels and progress](milestones/09-garage-levels-and-progress.md): **done** (playtest passed 2026-12-01). Merged (PR 9).
@@ -25,6 +26,14 @@
 
 ## Last action
 
+- **Milestone 12, the 3D room framework:**
+  - full 3D physics in rooms, with walls from the room bounds
+  - 3D placement through a Rapier query world (drop onto surfaces, lift, turn, 5° tilt)
+  - a top-down room camera with focus areas and orbit; the director films runs in 3D
+  - the `room-test` level with a known one-ramp solution
+  - the 3D `tabletop` golden, checked in Node and Chromium; the Garage golden is unchanged
+- **Rooms plan (user 2026-12-01/02):** after the 2.5D Garage tutorial, the game moves to full 3D rooms (ADR-0003), with a top-down build view, focus areas, per-room goals and unlocks. The omelet room and Vehicles were withdrawn as add-ons for after the core gameplay (backlog). PR 12 merged.
+- **Milestone 11 closed** (PR 11 merged).
 - **Milestone 11 run timeline:** every run is recorded step by step (`src/game/timeline.ts`). Space pauses, the scrubber bar drags to any recorded moment, `,` / `.` step (Shift ½ s), `T` slow motion ¼×, and gamepad LT/RT scrub with Y for slow-mo. Resuming replays to the frontier, then continues live. Events fire once. The sim is unchanged and the golden hash is unchanged.
 - **Milestone 10 closed** (PR 10 merged).
 - **Milestone 10 medals:**
@@ -82,6 +91,8 @@ Earlier this session:
   - The `material-lab` level.
 
 ## Next step
+
+0. **User playtest** of milestone 12 on `room-test`: look around the focus areas (F), place a ramp on the table, turn it (Q/E) and tilt it (Z/C), run, and steer the shelf ball into the bell.
 
 0. **User playtest** of milestone 11: run a machine, pause mid-chain, drag back to watch a domino fall again, step with `,` / `.`, toggle `T`, and resume to the end.
 

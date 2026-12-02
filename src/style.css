@@ -690,3 +690,40 @@ a.level-card:hover {
   opacity: 0.85;
   text-align: right;
 }
+
+/* Rooms (milestone 12): focus areas for the build camera, top right. */
+.focus-bar {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 8px;
+  border-radius: 10px;
+  background: rgba(30, 20, 14, 0.72);
+  color: #f1e4c8;
+  pointer-events: auto;
+}
+.focus-bar[hidden] {
+  display: none;
+}
+.focus-label {
+  font-size: 12px;
+  opacity: 0.75;
+  margin-right: 2px;
+}
+.focus-bar button {
+  border: 0;
+  border-radius: 7px;
+  padding: 4px 9px;
+  background: rgba(241, 228, 200, 0.12);
+  color: #f1e4c8;
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+.focus-bar button.active {
+  background: #d9a441;
+  color: #2a1f17;
+}
