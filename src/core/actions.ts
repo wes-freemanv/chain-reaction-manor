@@ -18,6 +18,9 @@ export type Action =
   /** Rooms: tilt the part (Z / C) and lift the part in hand (PageUp / PageDown). */
   | { type: 'tilt'; dir: 1 | -1 }
   | { type: 'lift'; dir: 1 | -1 }
+  /** Rooms camera: orbit by dragged pixels (middle-drag), and the next/previous focus area. */
+  | { type: 'orbit'; dx: number; dy: number }
+  | { type: 'focus'; dir: 1 | -1 }
   /** Shift held = free placement (snap off). */
   | { type: 'toggleSnap'; held: boolean }
   /** Tab / Shift+Tab / right-click: cycle the held or selected part's material. */

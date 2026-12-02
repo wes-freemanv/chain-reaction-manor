@@ -31,6 +31,8 @@ export const PAD = {
   DOWN: 13,
   LEFT: 14,
   RIGHT: 15,
+  /** Right-stick click. */
+  RS: 11,
 } as const;
 
 export interface PadState {
@@ -53,6 +55,8 @@ export interface PadContext {
   attachPoints: readonly Pt[];
   /** Run state (milestone 11): triggers scrub while paused, Y toggles slow motion. */
   run?: 'playing' | 'paused' | null;
+  /** Rooms (milestone 12): triggers tilt, D-pad up/down lifts, right-stick click = focus. */
+  room?: boolean;
 }
 
 /** Radial deadzone: zero inside, rescaled to the full 0..1 range outside, direction kept. */
@@ -103,10 +107,14 @@ export function mapPad(
   }
   // Triggers: fine rotation while holding a part; otherwise the zoom modifier.
   const trigger = ctx.run !== 'paused' && (down(curr, PAD.LT) || down(curr, PAD.RT));
-  if (ctx.holding) {
+  if (ctx.holding && ctx.room) {
+    if (pressed(PAD.LT)) actions.push({ type: 'tilt', dir: 1 });
+    if (pressed(PAD.RT)) actions.push({ type: 'tilt', dir: -1 });
+  } else if (ctx.holding) {
     if (pressed(PAD.LT)) actions.push({ type: 'rotateFine', dir: 1 });
     if (pressed(PAD.RT)) actions.push({ type: 'rotateFine', dir: -1 });
   }
+  if (ctx.room && pressed(PAD.RS)) actions.push({ type: 'focus', dir: 1 });
   if (trigger && !ctx.holding) {
     if (right.y !== 0) actions.push({ type: 'zoom', delta: right.y * ZOOM_NOTCHES_S * dt });
   } else if (right.x !== 0 || right.y !== 0) {
@@ -131,8 +139,13 @@ export function mapPad(
   if (pressed(PAD.RB)) actions.push({ type: 'rotateCoarse', dir: -1 });
   if (pressed(PAD.START)) actions.push({ type: 'runPause' });
   if (pressed(PAD.BACK)) actions.push({ type: 'reset' });
-  if (pressed(PAD.UP)) actions.push({ type: 'zoom', delta: -1 });
-  if (pressed(PAD.DOWN)) actions.push({ type: 'zoom', delta: 1 });
+  if (ctx.room && ctx.holding) {
+    if (pressed(PAD.UP)) actions.push({ type: 'lift', dir: 1 });
+    if (pressed(PAD.DOWN)) actions.push({ type: 'lift', dir: -1 });
+  } else {
+    if (pressed(PAD.UP)) actions.push({ type: 'zoom', delta: -1 });
+    if (pressed(PAD.DOWN)) actions.push({ type: 'zoom', delta: 1 });
+  }
   if (ctx.trayCount > 0 && (pressed(PAD.LEFT) || pressed(PAD.RIGHT))) {
     const step = pressed(PAD.RIGHT) ? 1 : -1;
     const from = ctx.traySlot < 0 ? (step > 0 ? -1 : 0) : ctx.traySlot;
@@ -181,7 +194,8 @@ export function createGamepadInput(deps: GamepadDeps) {
       const { actions, meaningful } = mapPad(prev, curr, ctx, dt);
       for (const a of actions) deps.emit(a);
       // Hold-to-repeat fine rotation.
-      const dir = !ctx.holding ? 0 : down(curr, PAD.LT) ? 1 : down(curr, PAD.RT) ? -1 : 0;
+      const dir =
+        !ctx.holding || ctx.room ? 0 : down(curr, PAD.LT) ? 1 : down(curr, PAD.RT) ? -1 : 0;
       if (dir !== repeatDir) {
         repeatDir = dir;
         repeatIn = REPEAT_DELAY_S;

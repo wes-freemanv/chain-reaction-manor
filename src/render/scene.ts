@@ -7,6 +7,8 @@ import type { PartSpec } from '../sim/parts.ts';
 import type { BodyState } from '../sim/sim.ts';
 import { BOX_HALF_DEPTH_MM, MM_PER_M } from '../sim/constants.ts';
 import { CameraController } from './camera.ts';
+import { RoomCamera } from './room-camera.ts';
+import type { FocusArea, RoomBounds } from '../levels/types.ts';
 import { MATERIAL_LOOKS } from './materials.ts';
 import { localShapes } from '../sim/shapes.ts';
 
@@ -27,7 +29,9 @@ export interface BuildFrame {
 
 export interface SceneView {
   readonly canvas: HTMLCanvasElement;
-  readonly camera: CameraController;
+  readonly camera: CameraController | RoomCamera;
+  /** Rooms (milestone 12): the room camera (same object as `camera`), else null. */
+  readonly room: RoomCamera | null;
   renderBuild(frame: BuildFrame, dt: number): void;
   renderRun(
     parts: readonly DrawPart[],
@@ -45,8 +49,10 @@ export interface SceneView {
   shake(): void;
   /** Jump every rotation tween to its target (used on Reset: instant snap back). */
   snapTweens(): void;
-  screenToBoard(clientX: number, clientY: number): { x: number; y: number } | null;
-  boardToScreen(xMm: number, yMm: number): { x: number; y: number };
+  /** Client px -> board mm. In rooms: the point on the current focus area's height plane,
+   * as (x, y = that height, z). */
+  screenToBoard(clientX: number, clientY: number): { x: number; y: number; z?: number } | null;
+  boardToScreen(xMm: number, yMm: number, zMm?: number): { x: number; y: number };
   dispose(): void;
 }
 
@@ -67,6 +73,8 @@ const COLORS = {
   goalLit: 0xa06a00,
 } as const;
 
+/** Level static boxes wider than this (half-width, mm) are floors and draw darker. */
+const FLOOR_HALF_MM = 1200;
 const ROTATE_TWEEN_S = 0.08;
 const SHAKE_S = 0.22;
 const SHAKE_AMPLITUDE_M = 0.014;
@@ -78,7 +86,7 @@ const geometryKey = (s: PartSpec) =>
   (s.type === 'ball'
     ? `ball:${s.r}`
     : s.type === 'box' || s.type === 'static-box'
-      ? `${s.type}:${s.hw}x${s.hh}`
+      ? `${s.type}:${s.hw}x${s.hh}x${s.hd ?? '-'}`
       : s.type) + `:${s.mat ?? '-'}`;
 
 /** A bell silhouette (lathe) that fits inside the bell's physics box. */
@@ -108,7 +116,11 @@ function makeObject(s: PartSpec, material: THREE.Material): THREE.Group {
         ? new THREE.SphereGeometry(m(shape.r), 32, 16)
         : s.type === 'bell'
           ? bellGeometry(shape.hw, shape.hh)
-          : new THREE.BoxGeometry(m(shape.hw) * 2, m(shape.hh) * 2, m(BOX_HALF_DEPTH_MM) * 2);
+          : new THREE.BoxGeometry(
+              m(shape.hw) * 2,
+              m(shape.hh) * 2,
+              m(shape.hd ?? BOX_HALF_DEPTH_MM) * 2,
+            );
     const mesh = new THREE.Mesh(geometry, material);
     mesh.position.set(m(shape.x), m(shape.y), 0);
     if (shape.kind === 'box') mesh.rotation.z = shape.rot * DEG;
@@ -153,7 +165,13 @@ function tweenRotation(e: Entry, targetDeg: number, dt: number): number {
   return e.shown;
 }
 
-export function createSceneView(container: HTMLElement): SceneView {
+/** Rooms (milestone 12): bounds and focus areas switch the view to the room camera. */
+export interface RoomView {
+  bounds: RoomBounds;
+  focus: readonly FocusArea[];
+}
+
+export function createSceneView(container: HTMLElement, roomView?: RoomView): SceneView {
   const renderer = new THREE.WebGLRenderer({ antialias: true });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
   renderer.shadowMap.enabled = true;
@@ -162,7 +180,8 @@ export function createSceneView(container: HTMLElement): SceneView {
 
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(COLORS.background);
-  const camera = new CameraController();
+  const room = roomView ? new RoomCamera(roomView.bounds, roomView.focus) : null;
+  const camera = room ?? new CameraController();
 
   scene.add(new THREE.HemisphereLight(0xffe8c8, 0x3a2a1e, 1.2));
   const sun = new THREE.DirectionalLight(0xffd9a0, 2);
@@ -172,15 +191,38 @@ export function createSceneView(container: HTMLElement): SceneView {
   Object.assign(sun.shadow.camera, { left: -4, right: 4, top: 4, bottom: -1 });
   scene.add(sun);
 
-  // A dim back wall behind the board gives depth and catches shadows. It starts at floor
-  // level so the floor's own shadow doesn't paint a dark band below the board.
-  const backWall = new THREE.Mesh(
-    new THREE.PlaneGeometry(14, 7),
-    new THREE.MeshStandardMaterial({ color: COLORS.backWall, roughness: 0.95 }),
-  );
-  backWall.position.set(0, 3.5, -0.35); // spans y = 0 .. 7
-  backWall.receiveShadow = true;
-  scene.add(backWall);
+  if (roomView) {
+    // Rooms: light from high above the front, and two walls (back and left) so the room reads
+    // as a place; the front and right walls exist in physics only, out of the camera's way.
+    const b = roomView.bounds;
+    sun.position.set(1.5, 6, 3);
+    Object.assign(sun.shadow.camera, { left: -4, right: 4, top: 4, bottom: -4, far: 20 });
+    const wallMat = new THREE.MeshStandardMaterial({ color: COLORS.backWall, roughness: 0.95 });
+    const w = m(b.maxX - b.minX);
+    const d = m(b.maxZ - b.minZ);
+    const h = m(b.maxY);
+    const back = new THREE.Mesh(new THREE.PlaneGeometry(w, h), wallMat);
+    back.position.set(m(b.minX + b.maxX) / 2, h / 2, m(b.minZ));
+    const leftMat = wallMat.clone();
+    leftMat.color.multiplyScalar(0.85);
+    const left = new THREE.Mesh(new THREE.PlaneGeometry(d, h), leftMat);
+    left.position.set(m(b.minX), h / 2, m(b.minZ + b.maxZ) / 2);
+    left.rotation.y = Math.PI / 2;
+    for (const wall of [back, left]) {
+      wall.receiveShadow = true;
+      scene.add(wall);
+    }
+  } else {
+    // A dim back wall behind the board gives depth and catches shadows. It starts at floor
+    // level so the floor's own shadow doesn't paint a dark band below the board.
+    const backWall = new THREE.Mesh(
+      new THREE.PlaneGeometry(14, 7),
+      new THREE.MeshStandardMaterial({ color: COLORS.backWall, roughness: 0.95 }),
+    );
+    backWall.position.set(0, 3.5, -0.35); // spans y = 0 .. 7
+    backWall.receiveShadow = true;
+    scene.add(backWall);
+  }
 
   const entries = new Map<number, Entry>();
   const litGoals = new Set<number>();
@@ -241,7 +283,8 @@ export function createSceneView(container: HTMLElement): SceneView {
       // Level props stay a touch darker than the player's parts so the board reads clearly.
       const color = new THREE.Color(look ? look.color : colorFor(p));
       if (look && !look.emissive && p.owner === 'level' && p.spec.type === 'static-box')
-        color.multiplyScalar(0.72);
+        // Rooms: the floor reads darkest, furniture in between, the player's parts brightest.
+        color.multiplyScalar(p.spec.hw > FLOOR_HALF_MM ? 0.42 : 0.72);
       const material = new THREE.MeshStandardMaterial({
         color,
         roughness: look ? look.roughness : p.spec.type === 'ball' || isGoal ? 0.3 : 0.8,
@@ -299,6 +342,7 @@ export function createSceneView(container: HTMLElement): SceneView {
 
   const raycaster = new THREE.Raycaster();
   const boardPlane = new THREE.Plane(new THREE.Vector3(0, 0, 1), 0);
+  const floorPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
   const hit = new THREE.Vector3();
   const ndc = new THREE.Vector2();
   const projected = new THREE.Vector3();
@@ -306,6 +350,7 @@ export function createSceneView(container: HTMLElement): SceneView {
   return {
     canvas,
     camera,
+    room,
 
     renderBuild(frame, dt) {
       sync(frame.parts);
@@ -317,8 +362,9 @@ export function createSceneView(container: HTMLElement): SceneView {
         e.obj.visible = !hidden;
         const deg = tweenRotation(e, p.spec.rot, dt);
         const shakeHere = !frame.ghost && p.spec.id === frame.selectionId ? shake : 0;
-        e.obj.position.set(m(p.spec.x) + shakeHere, m(p.spec.y), 0);
-        e.obj.rotation.set(0, 0, deg * DEG);
+        e.obj.position.set(m(p.spec.x) + shakeHere, m(p.spec.y), m(p.spec.z ?? 0));
+        // Yaw about the vertical first, then the tilt (milestone 12): Ry * Rz.
+        e.obj.rotation.set(0, (p.spec.yaw ?? 0) * DEG, deg * DEG, 'YXZ');
         e.material.emissive.setHex(
           p.spec.id === frame.selectionId
             ? COLORS.selected
@@ -329,8 +375,8 @@ export function createSceneView(container: HTMLElement): SceneView {
       }
       if (ghost && frame.ghost) {
         const deg = tweenRotation(ghost, frame.ghost.rot, dt);
-        ghost.obj.position.set(m(frame.ghost.x) + shake, m(frame.ghost.y), 0);
-        ghost.obj.rotation.set(0, 0, deg * DEG);
+        ghost.obj.position.set(m(frame.ghost.x) + shake, m(frame.ghost.y), m(frame.ghost.z ?? 0));
+        ghost.obj.rotation.set(0, (frame.ghost.yaw ?? 0) * DEG, deg * DEG, 'YXZ');
       }
       camera.update(dt);
       renderer.render(scene, camera.camera);
@@ -346,7 +392,11 @@ export function createSceneView(container: HTMLElement): SceneView {
         if (!e) continue;
         e.obj.visible = true;
         e.material.emissive.setHex(restingGlow(b.id, e));
-        e.obj.position.set(a.x + (b.x - a.x) * alpha, a.y + (b.y - a.y) * alpha, 0);
+        e.obj.position.set(
+          a.x + (b.x - a.x) * alpha,
+          a.y + (b.y - a.y) * alpha,
+          a.z + (b.z - a.z) * alpha,
+        );
         qa.set(a.qx, a.qy, a.qz, a.qw);
         qb.set(b.qx, b.qy, b.qz, b.qw);
         e.obj.quaternion.slerpQuaternions(qa, qb, alpha);
@@ -385,13 +435,19 @@ export function createSceneView(container: HTMLElement): SceneView {
         -((clientY - rect.top) / rect.height) * 2 + 1,
       );
       raycaster.setFromCamera(ndc, camera.camera);
+      if (room) {
+        // Rooms: the floor-plan point where the ray meets the focus area's height.
+        floorPlane.constant = -m(room.pickHeight);
+        if (!raycaster.ray.intersectPlane(floorPlane, hit)) return null;
+        return { x: hit.x * MM_PER_M, y: room.pickHeight, z: hit.z * MM_PER_M };
+      }
       if (!raycaster.ray.intersectPlane(boardPlane, hit)) return null;
       return { x: hit.x * MM_PER_M, y: hit.y * MM_PER_M };
     },
 
-    boardToScreen(xMm, yMm) {
+    boardToScreen(xMm, yMm, zMm = 0) {
       const rect = canvas.getBoundingClientRect();
-      projected.set(m(xMm), m(yMm), 0).project(camera.camera);
+      projected.set(m(xMm), m(yMm), m(zMm)).project(camera.camera);
       return {
         x: rect.left + ((projected.x + 1) / 2) * rect.width,
         y: rect.top + ((1 - projected.y) / 2) * rect.height,

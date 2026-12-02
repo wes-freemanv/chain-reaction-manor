@@ -12,6 +12,7 @@ import {
   ROTATE_FINE_DEG,
   RUN_ARMING_TICKS,
   RUN_TIME_CAP_STEPS,
+  TILT_STEP_DEG,
 } from '../sim/constants.ts';
 import { BuildState, type EditResult } from './build-state.ts';
 import { createTimeline, type Timeline } from './timeline.ts';
@@ -76,6 +77,8 @@ export class Game {
         return true;
       case 'pan':
       case 'zoom':
+      case 'orbit':
+      case 'focus':
         return true; // camera-only; handled by render
       case 'runPause':
         this.runPause();
@@ -120,7 +123,7 @@ export class Game {
         result = b.rotate(action.dir * ROTATE_FINE_DEG);
         break;
       case 'tilt':
-        result = b.tilt(action.dir * ROTATE_COARSE_DEG);
+        result = b.tilt(action.dir * TILT_STEP_DEG);
         break;
       case 'lift':
         result = b.lift(action.dir);

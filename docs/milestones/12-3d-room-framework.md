@@ -35,7 +35,7 @@ Room goals and the first real room come in the next milestone.
 - **Build controls in rooms:**
   - The cursor moves on the floor plan (x, z). Every part, fixed ramps included, drops onto the surface below.
   - PageUp / PageDown **lift** the part in hand (fixed parts can float, as in the Garage).
-  - Q / E turn it (**yaw**, 15°; Ctrl+wheel 1°). Z / C **tilt** it (`rot`, 15°).
+  - Q / E turn it (**yaw**, 15°; Ctrl+wheel 1°). Z / C **tilt** it (`rot`, 5°: see the progress log).
   - Gamepad: LB/RB yaw, LT/RT tilt, and D-pad up/down lift while a part is in hand.
 - **Room camera** (`src/render/room-camera.ts`):
   - Building starts from above (looking down at 70°).
@@ -60,10 +60,10 @@ Room goals and the first real room come in the next milestone.
 
 ## Acceptance criteria
 
-- [ ] 3D specs validate (integer `z` / `yaw`). Rooms round-trip through the level format. Yaw-then-tilt orientation matches the expected quaternion, and yaw 0 equals today's orientation exactly — test: `tests/unit/space3d.test.ts`
-- [ ] 3D physics: a ball rolling down a plank that is yawed and tilted moves in depth (z), but stays at z = 0 in a 2.5D level. A domino row running along depth topples to the end. The `tabletop` fixture's step-600 hash is stable and matches its golden file. The Garage golden hash is unchanged — test: `tests/determinism/room3d.test.ts`
-- [ ] 3D placement: a ball held over the table rests on the table top, and over the floor it rests on the floor. A block over another block stacks on top. Lift raises the ghost. Q/E change yaw, not tilt, and Z/C change tilt. Spots outside the room are refused. Grabbing picks the part under the cursor — test: `tests/unit/build3d.test.ts`
-- [ ] In the browser:
+- [x] 3D specs validate (integer `z` / `yaw`). Rooms round-trip through the level format. Yaw-then-tilt orientation matches the expected quaternion, and yaw 0 equals today's orientation exactly — test: `tests/unit/space3d.test.ts`
+- [x] 3D physics: a ball rolling down a plank that is yawed and tilted moves in depth (z), but stays at z = 0 in a 2.5D level. A domino row running along depth topples to the end. The `tabletop` fixture's step-600 hash is stable and matches its golden file. The Garage golden hash is unchanged — test: `tests/determinism/room3d.test.ts`
+- [x] 3D placement: a ball held over the table rests on the table top, and over the floor it rests on the floor. A block over another block stacks on top. Lift raises the ghost. Q/E change yaw, not tilt, and Z/C change tilt. Spots outside the room are refused. Grabbing picks the part under the cursor — test: `tests/unit/build3d.test.ts`
+- [x] In the browser:
   - `?level=room-test` opens a 3D room seen from above
   - F moves to the next focus area
   - a ball placed on the table lands on it
@@ -87,3 +87,20 @@ User opens the test room, looks around the focus areas, places a ramp and a ball
 ## Notes
 
 - **Why Rapier queries for placement:** 3D overlap and drop tests for tilted, compound and trimesh parts would otherwise need hand-written 3D separating-axis math. A query world that is never stepped for gameplay (one zero-gravity step fills its query structures) gives exact answers from the same colliders the sim uses.
+
+### Progress log (2026-12-02)
+
+- Red (`test(m12)` commit) → green. 111/111 Node tests, all seven browser tests, smoke, and the Chromium determinism check pass. Both golden files match in Node and Chromium: the Garage's `domino-run` (unchanged) and the new 3D `tabletop`.
+- **Sim:**
+  - `buildWorld(…, space, room)`: rooms free every axis.
+  - The room bounds become four wall colliders, added after the parts so IDs and order are untouched. They were needed because balls rolled off the floor's edge.
+  - Body states carry `vz`, and the timeline records it.
+- **Placement:**
+  - `src/game/space-query.ts` keeps a fixed-only Rapier world of the build, rebuilt only when the part list changes. It answers the drop (shape cast), overlap (shapes shrunk by the 1 mm tolerance) and pick (a vertical ray) questions.
+  - `BuildState` lowers every part onto the surface under the cursor, 1 mm clear, plus any `lift`.
+- **Tilt step changed from 15° to 5°.** A scripted search found that every one-plank solution in the test room tilts 5–10°, and 15° ramps throw the ball off the table. The unit and browser tests that expected 15° now expect 5°. A new known-solution test builds the winning ramp with the real controls and hears the bell: yaw 315, tilt 5°, at (400, −300).
+- **Camera:**
+  - `src/render/room-camera.ts`: building looks down at 70°; F, Shift+F and the focus bar move between areas; WASD pans; the wheel zooms; middle-drag orbits (±60° yaw, 35–85° pitch).
+  - Runs use the milestone 08 director on the floor plan, filmed from three-quarter angles.
+- **Look:** back and left walls (front and right walls exist in physics only). In rooms the floor is drawn darker than the furniture. The HUD shows room controls.
+- **Browser determinism:** the page and `scripts/determinism-browser.mjs` now check the 3D fixture too.

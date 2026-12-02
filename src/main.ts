@@ -23,12 +23,14 @@ import { GARAGE_ORDER } from './levels/garage.ts';
 import { buildCost, evaluateMedals } from './game/medals.ts';
 import { checkRobustness, levelSeed, type RobustnessResult } from './sim/robustness.ts';
 import { createSceneView, type DrawPart } from './render/scene.ts';
+import { CameraController } from './render/camera.ts';
 import { attachKeyboardMouse } from './input/keyboard-mouse.ts';
 import { createGamepadInput, padFamily } from './input/gamepad.ts';
 import { createDeviceTracker } from './input/device-tracker.ts';
 import { attachPoints } from './input/attach-points.ts';
 import { createTray } from './ui/tray.ts';
 import { createScrubber } from './ui/scrubber.ts';
+import { createFocusBar } from './ui/focus-bar.ts';
 import { createHud } from './ui/hud.ts';
 import { createSfx, type SfxLogEntry } from './audio/sfx.ts';
 
@@ -36,7 +38,7 @@ declare global {
   interface Window {
     render_game_to_text?: () => string;
     advanceTime?: (ms: number) => void;
-    boardToScreen?: (xMm: number, yMm: number) => { x: number; y: number };
+    boardToScreen?: (xMm: number, yMm: number, zMm?: number) => { x: number; y: number };
     sfx_log?: () => readonly SfxLogEntry[];
   }
 }
@@ -178,7 +180,14 @@ async function boot() {
   const game = new Game(R, level, bus);
   if (editing) loadLevel(game.build, draft);
   if (editing) document.body.classList.add('editor'); // panel column; before sizing the canvas
-  const view = createSceneView(container);
+  // Rooms (milestone 12): full 3D, seen from above, with focus areas.
+  const view = createSceneView(
+    container,
+    level.space === '3d' && level.room
+      ? { bounds: level.room, focus: level.focus ?? [] }
+      : undefined,
+  );
+  if (view.room) document.body.classList.add('room');
   const ui = document.createElement('div');
   ui.className = editing ? 'ui editor-mode' : 'ui';
   container.appendChild(ui);
@@ -186,26 +195,38 @@ async function boot() {
   // Set once the run-time render state exists (below); scrubbing shows the new playhead.
   let showPlayhead = () => {};
   const dispatch = (a: Action) => {
-    if (a.type === 'pan') view.camera.pan(a.dx, a.dy);
+    if (a.type === 'orbit') view.room?.orbit(a.dx, a.dy);
+    else if (a.type === 'focus') {
+      view.room?.nextFocus(a.dir);
+      focusBar.update();
+    } else if (a.type === 'pan') view.camera.pan(a.dx, a.dy);
     else if (a.type === 'zoom') view.camera.zoom(a.delta);
     else if (game.dispatch(a) && (a.type === 'scrub' || a.type === 'scrubTo')) showPlayhead();
   };
   const tray = createTray(ui, level.tray, (slot) => dispatch({ type: 'pick', slot }));
+  // Rooms (milestone 12): the focus bar names the areas the build camera can jump to.
+  const focusBar = createFocusBar(ui, view.room, (dir) => dispatch({ type: 'focus', dir }));
   // HUD: a Levels link back to the select screen; dev builds also list every level.
-  const hud = createHud(ui, bus, level.name, [
-    { id: 'levels', name: '◀ Levels', current: false },
-    ...(import.meta.env.DEV
-      ? [
-          ...Object.values(LEVELS).map((l) => ({
-            id: l.id,
-            name: l.name,
-            current: !editing && l.id === level.id,
-          })),
-          { id: 'freestyle', name: 'Freestyle', current: freestyle },
-          { id: 'editor', name: 'Level editor', current: editing && !freestyle },
-        ]
-      : []),
-  ]);
+  const hud = createHud(
+    ui,
+    bus,
+    level.name,
+    [
+      { id: 'levels', name: '◀ Levels', current: false },
+      ...(import.meta.env.DEV
+        ? [
+            ...Object.values(LEVELS).map((l) => ({
+              id: l.id,
+              name: l.name,
+              current: !editing && l.id === level.id,
+            })),
+            { id: 'freestyle', name: 'Freestyle', current: freestyle },
+            { id: 'editor', name: 'Level editor', current: editing && !freestyle },
+          ]
+        : []),
+    ],
+    view.room !== null,
+  );
   // Level complete (milestone 09): a Garage level's run that earns Works is saved as solved.
   const inGarage = !editing && GARAGE_ORDER.includes(level.id);
   const nextId = inGarage ? progress.next(level.id) : null;
@@ -300,6 +321,7 @@ async function boot() {
   const input = attachKeyboardMouse({
     target: view.canvas,
     screenToBoard: view.screenToBoard,
+    room: view.room !== null,
     emit: dispatch,
     onActivity: () => {
       if (devices.note('kbm', true)) applyPrompts();
@@ -317,6 +339,7 @@ async function boot() {
         cursor: b.cursor,
         attachPoints: attachPoints(b.allParts(), b.holding?.mode === 'move' ? b.holding.id : null),
         run: game.mode.kind !== 'run' ? null : game.mode.sub === 'paused' ? 'paused' : 'playing',
+        room: view.room !== null,
       };
     },
     emit: dispatch,
@@ -363,7 +386,8 @@ async function boot() {
   bus.on('runArming', () => {
     const all = game.build.allParts();
     const goals = all.filter((p) => p.type === 'bell' || p.type === 'cup');
-    view.camera.beginRun(machineBox(all), goals);
+    if (view.room) view.room.beginRun(all, goals);
+    else if (view.camera instanceof CameraController) view.camera.beginRun(machineBox(all), goals);
   });
   bus.on('runStarted', () => {
     prev = curr = game.sim?.readBodies() ?? [];
@@ -503,6 +527,7 @@ async function boot() {
           y: p.spec.y,
           rot: p.spec.rot,
           mat: p.spec.mat,
+          ...(view.room ? { z: p.spec.z ?? 0, yaw: p.spec.yaw ?? 0 } : {}),
           ...('hw' in p.spec ? { hw: p.spec.hw, hh: p.spec.hh } : {}),
           ...('r' in p.spec ? { r: p.spec.r } : {}),
         })),
@@ -515,6 +540,10 @@ async function boot() {
         progress: progress.solved(),
         activeDevice: devices.device,
         trayHidden: tray.away,
+        space: level.space ?? '2.5d',
+        focus: view.room
+          ? { current: view.room.focusName, list: view.room.focus.map((f) => f.name) }
+          : null,
         timeline: game.mode.kind === 'run' ? timelineState() : null,
         cursor: { x: Math.round(game.build.cursor.x), y: Math.round(game.build.cursor.y) },
         holding: b.holding
@@ -548,7 +577,12 @@ async function boot() {
         },
         bodies: curr
           .filter((s) => s.dynamic)
-          .map((s) => ({ id: s.id, x: round(s.x * MM_PER_M), y: round(s.y * MM_PER_M) })),
+          .map((s) => ({
+            id: s.id,
+            x: round(s.x * MM_PER_M),
+            y: round(s.y * MM_PER_M),
+            ...(view.room ? { z: round(s.z * MM_PER_M) } : {}),
+          })),
       });
     };
     window.advanceTime = (ms: number) => {
@@ -557,7 +591,7 @@ async function boot() {
       for (let i = 0; i < ticks; i++) tick();
       render(1, ms / 1000);
     };
-    window.boardToScreen = (x, y) => view.boardToScreen(x, y);
+    window.boardToScreen = (x, y, z) => view.boardToScreen(x, y, z);
   }
 }
 

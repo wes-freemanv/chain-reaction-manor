@@ -51,7 +51,7 @@ test('lift raises the part in hand; Q/E turn it (yaw), Z/C tilt it', async () =>
   game.dispatch({ type: 'tilt', dir: -1 });
   g = game.build.ghost()!;
   assert.equal(g.yaw, 15);
-  assert.equal(g.rot, 345);
+  assert.equal(g.rot, 355, 'tilt steps are 5° (15° ramps were too steep to steer a ball)');
   game.dispatch({ type: 'lift', dir: -1 });
   game.dispatch({ type: 'lift', dir: -1 });
   game.dispatch({ type: 'lift', dir: -1 });
@@ -76,4 +76,20 @@ test('spots outside the room are refused; the part under the cursor can be grabb
   game.dispatch({ type: 'release' });
   assert.equal(game.build.parts[0].spec.x, 500, 'moved 200 mm along x');
   assert.equal(game.build.parts[0].spec.z, -200);
+});
+
+test('the test room is solvable: one ramp steers the shelf ball into the bell', async () => {
+  const { game, events } = await makeGame(ROOM_TEST, { armingTicks: 0 });
+  game.dispatch({ type: 'pick', slot: slot('plank') });
+  for (let i = 0; i < 3; i++) game.dispatch({ type: 'rotateCoarse', dir: -1 }); // yaw 315
+  game.dispatch({ type: 'tilt', dir: -1 }); // 5°, low end toward the bell
+  game.dispatch(at(400, -300));
+  assert.ok(game.dispatch({ type: 'place' }), 'the ramp lands on the table');
+  game.dispatch({ type: 'cancel' });
+  game.dispatch({ type: 'runPause' });
+  for (let i = 0; i < 1200 && !events.some((e) => e.name === 'goalHit'); i++) game.tick();
+  assert.ok(
+    events.some((e) => e.name === 'goalHit'),
+    'the bell rings',
+  );
 });

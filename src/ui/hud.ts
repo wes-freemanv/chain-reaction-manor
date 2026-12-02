@@ -23,6 +23,25 @@ const HINTS = {
 
 export type PromptSet = keyof typeof HINTS;
 
+/** Rooms (milestone 12): building from above, with turn, tilt, lift and focus areas. */
+const ROOM_HINTS: Record<PromptSet, { build: string; run: string }> = {
+  kbm: {
+    build:
+      '1–9 pick · click place · drag move · Q/E turn · Z/C tilt · PgUp/PgDn lift · Tab material · F view · WASD pan · middle-drag orbit · Space run',
+    run: 'Space pause · , / . step · T slow-mo · R reset · F view',
+  },
+  xbox: {
+    build:
+      'D-pad pick · Ⓐ place / grab · LB/RB turn · LT/RT tilt · D-pad ↑↓ lift · Ⓧ material · R-click view · Start run',
+    run: 'Start pause · LT/RT scrub (paused) · Ⓨ slow-mo · Back reset',
+  },
+  playstation: {
+    build:
+      'D-pad pick · ✕ place / grab · L1/R1 turn · L2/R2 tilt · D-pad ↑↓ lift · □ material · R3 view · Options run',
+    run: 'Options pause · L2/R2 scrub (paused) · △ slow-mo · Share reset',
+  },
+};
+
 export interface LevelLink {
   id: string;
   name: string;
@@ -34,6 +53,7 @@ export function createHud(
   bus: EventBus<GameEvents>,
   levelName: string,
   levels: readonly LevelLink[] = [],
+  room = false,
 ): { setPrompts(set: PromptSet): void; setTargets(text: string): void } {
   const el = document.createElement('div');
   el.className = 'hud';
@@ -71,7 +91,7 @@ export function createHud(
   const show = (label: string, p: 'build' | 'run') => {
     mode.textContent = label;
     phase = p;
-    hint.textContent = HINTS[prompts][p];
+    hint.textContent = (room ? ROOM_HINTS : HINTS)[prompts][p];
   };
   show('BUILD', 'build');
   bus.on('modeChanged', ({ mode: m, sub }) => {
@@ -112,7 +132,7 @@ export function createHud(
     },
     setPrompts(set) {
       prompts = set;
-      hint.textContent = HINTS[prompts][phase];
+      hint.textContent = (room ? ROOM_HINTS : HINTS)[prompts][phase];
     },
   };
 }

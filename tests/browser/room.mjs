@@ -24,12 +24,12 @@ try {
   t.eq((await page.state()).focus.current, 'Table', 'F moves to the next focus area');
   await page.advance(1500); // camera eases to the table
 
-  // A plank turned 90° (it runs front to back) and tilted down toward the back wall.
+  // A plank turned 90° (it runs front to back) and tilted 5° down toward the back wall.
   await page.key('Digit2');
   for (let i = 0; i < 6; i++) await page.key('KeyQ');
   await page.key('KeyC');
   s = await page.state();
-  t.eq([s.holding?.yaw, s.holding?.rot], [90, 345], 'turned 90° and tilted 15°');
+  t.eq([s.holding?.yaw, s.holding?.rot], [90, 355], 'turned 90° and tilted 5°');
   await clickRoom(0, 740, 0);
   await page.key('Escape');
 

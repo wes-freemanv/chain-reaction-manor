@@ -4,8 +4,10 @@ import type { Action } from '../core/actions.ts';
 export interface KeyboardMouseDeps {
   /** Element that receives pointer input (the game canvas). */
   target: HTMLElement;
-  /** Client px -> board mm, or null if the ray misses the board plane. */
-  screenToBoard(clientX: number, clientY: number): { x: number; y: number } | null;
+  /** Client px -> board mm, or null if the ray misses the board plane. Rooms add z. */
+  screenToBoard(clientX: number, clientY: number): { x: number; y: number; z?: number } | null;
+  /** Rooms (milestone 12): middle-drag orbits instead of panning. */
+  room?: boolean;
   emit(action: Action): void;
   /** Any real mouse or keyboard input (device-following prompts, milestone 03). */
   onActivity?(): void;
@@ -30,19 +32,22 @@ export function attachKeyboardMouse(deps: KeyboardMouseDeps): KeyboardMouse {
   let middleDrag: { x: number; y: number } | null = null;
 
   const onMouseMove = (e: MouseEvent) => {
-    if (middleDrag) {
+    if (middleDrag && deps.room) {
+      emit({ type: 'orbit', dx: e.clientX - middleDrag.x, dy: e.clientY - middleDrag.y });
+      middleDrag = { x: e.clientX, y: e.clientY };
+    } else if (middleDrag) {
       const a = screenToBoard(middleDrag.x, middleDrag.y);
       const b = screenToBoard(e.clientX, e.clientY);
       if (a && b) emit({ type: 'pan', dx: a.x - b.x, dy: a.y - b.y });
       middleDrag = { x: e.clientX, y: e.clientY };
     }
     const p = screenToBoard(e.clientX, e.clientY);
-    if (p) emit({ type: 'cursorMove', x: p.x, y: p.y });
+    if (p) emit({ type: 'cursorMove', x: p.x, y: p.y, z: p.z });
   };
   const onMouseDown = (e: MouseEvent) => {
     if (e.button === 0) {
       const p = screenToBoard(e.clientX, e.clientY);
-      if (p) emit({ type: 'cursorMove', x: p.x, y: p.y });
+      if (p) emit({ type: 'cursorMove', x: p.x, y: p.y, z: p.z });
       emit({ type: 'place' });
     } else if (e.button === 1) {
       e.preventDefault();
@@ -124,6 +129,19 @@ export function attachKeyboardMouse(deps: KeyboardMouseDeps): KeyboardMouse {
         break;
       case 'KeyT':
         if (!e.repeat) emit({ type: 'slowmo' });
+        break;
+      // Rooms (milestone 12): focus areas, tilt and lift.
+      case 'KeyF':
+        if (!e.repeat) emit({ type: 'focus', dir: e.shiftKey ? -1 : 1 });
+        break;
+      case 'KeyZ':
+      case 'KeyC':
+        emit({ type: 'tilt', dir: code === 'KeyZ' ? 1 : -1 });
+        break;
+      case 'PageUp':
+      case 'PageDown':
+        e.preventDefault();
+        emit({ type: 'lift', dir: code === 'PageUp' ? 1 : -1 });
         break;
       case 'Escape':
         emit({ type: 'cancel' });
